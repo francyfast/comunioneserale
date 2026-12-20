@@ -11,7 +11,11 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { ComunioneStore } from '../../comunione-store';
-import { FamilyWithStats, HERO_CHILDREN_URL } from '../../models';
+import {
+  EVENT_LOCATION,
+  FamilyWithStats,
+  HERO_CHILDREN_URL,
+} from '../../models';
 
 @Component({
   selector: 'app-home',
@@ -24,6 +28,7 @@ export class Home {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly heroImageUrl = HERO_CHILDREN_URL;
+  protected readonly location = EVENT_LOCATION;
   protected readonly heroImageFailed = signal(false);
   protected readonly failedPhotos = signal<Record<string, boolean>>({});
 

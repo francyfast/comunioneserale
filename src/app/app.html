@@ -15,6 +15,111 @@
     <router-outlet />
   </div>
 
+  @if (store.adminModalOpen()) {
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="admin-modal-title"
+      class="fixed inset-0 z-50 flex items-center justify-center p-4"
+    >
+      <button
+        type="button"
+        aria-label="Chiudi finestra Admin"
+        (click)="closeAdminModal()"
+        class="fixed inset-0 bg-light-on-surface/50 backdrop-blur-[1px] cursor-default"
+      ></button>
+
+      <div
+        class="relative z-10 w-full max-w-sm rounded-[28px] bg-light-surface-container-lowest border border-light-outline-variant p-6 shadow-xl flex flex-col gap-4 animate-sheet-enter"
+      >
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-light-outline-variant">
+          <div class="flex items-center gap-2 min-w-0">
+            <mat-icon
+              class="material-symbols-outlined text-light-primary text-[22px]"
+              aria-hidden="true"
+              >admin_panel_settings</mat-icon
+            >
+            <h2
+              id="admin-modal-title"
+              class="font-headline text-[22px] leading-[28px] font-bold text-light-on-surface truncate"
+            >
+              Area Admin
+            </h2>
+          </div>
+          <button
+            type="button"
+            (click)="closeAdminModal()"
+            aria-label="Chiudi"
+            class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-container text-light-on-surface hover:bg-light-surface-container-high cursor-pointer shrink-0"
+          >
+            <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true"
+              >close</mat-icon
+            >
+          </button>
+        </div>
+
+        @if (store.isAdmin()) {
+          <p class="font-body text-[14px] leading-[20px] text-light-on-surface-variant">
+            Modalità Admin attiva. Al momento puoi rimuovere i partecipanti dalle schede famiglia; eventuali funzioni aggiuntive saranno definite in seguito.
+          </p>
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              (click)="closeAdminModal()"
+              class="min-h-[44px] rounded-full bg-light-surface-container text-light-on-surface font-label text-[14px] font-bold hover:bg-light-surface-container-high cursor-pointer"
+            >
+              Chiudi
+            </button>
+            <button
+              type="button"
+              (click)="deactivateAdmin()"
+              class="min-h-[44px] rounded-full bg-light-primary text-light-on-primary font-label text-[14px] font-bold hover:bg-light-primary-container cursor-pointer"
+            >
+              Disattiva Admin
+            </button>
+          </div>
+        } @else {
+          <form (ngSubmit)="submitAdminPassword()" class="flex flex-col gap-3">
+            <p class="font-body text-[14px] leading-[20px] text-light-on-surface-variant">
+              Inserisci la password per attivare la modalità Admin.
+            </p>
+            <div>
+              <label for="admin-password-input" class="sr-only">Password Admin</label>
+              <input
+                id="admin-password-input"
+                type="password"
+                [formControl]="adminPasswordControl"
+                autocomplete="off"
+                placeholder="Password Admin"
+                class="w-full px-4 py-3 rounded-[14px] bg-light-surface-container-lowest border border-light-outline-variant font-body text-[14px] text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:border-light-primary focus:ring-2 focus:ring-light-primary/20"
+              />
+            </div>
+            @if (store.adminError(); as err) {
+              <p class="font-body text-[13px] font-bold text-light-error">
+                {{ err }}
+              </p>
+            }
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button
+                type="button"
+                (click)="closeAdminModal()"
+                class="min-h-[44px] rounded-full bg-light-surface-container text-light-on-surface font-label text-[14px] font-bold hover:bg-light-surface-container-high cursor-pointer"
+              >
+                Annulla
+              </button>
+              <button
+                type="submit"
+                class="min-h-[44px] rounded-full bg-light-primary text-light-on-primary font-label text-[14px] font-bold hover:bg-light-primary-container cursor-pointer"
+              >
+                Entra
+              </button>
+            </div>
+          </form>
+        }
+      </div>
+    </div>
+  }
+
   @if (store.toast(); as message) {
     <div
       role="status"

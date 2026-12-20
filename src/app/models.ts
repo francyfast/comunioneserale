@@ -7,19 +7,31 @@ export type SummaryGroup =
   | 'vegetariani'
   | 'intolleranti';
 
+export const SHARED_EVENT_ID = 'prima-comunione';
+
+export const EVENT_LOCATION = {
+  name: 'Agriturismo Le Grotte',
+  subtitle: 'Ricevimento e pranzo della Prima Comunione',
+  mapsUrl:
+    'https://www.google.com/maps/search/?api=1&query=Agriturismo+Le+Grotte+40.9267755,14.1143808',
+} as const;
+
 export interface Family {
   id: string;
+  eventId?: string;
   title: string;
   photoUrl: string;
   searchKeywords: string;
   sortOrder: number;
   tilt: TiltPreset;
   staggered: boolean;
-  ownerId?: string;
+  createdBy?: string;
+  updatedBy?: string;
 }
 
 export interface Participant {
   id: string;
+  eventId?: string;
   familyId: string;
   parentId: string;
   name: string;
@@ -29,7 +41,8 @@ export interface Participant {
   intolerances: string[];
   notes: string;
   sortOrder: number;
-  ownerId?: string;
+  createdBy?: string;
+  updatedBy?: string;
 }
 
 export interface ParticipantNode extends Participant {

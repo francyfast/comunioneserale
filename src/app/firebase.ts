@@ -1,14 +1,21 @@
-import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import { getApp, getApps, initializeApp } from 'firebase/app';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
-import firebaseConfig from '../../firebase-applet-config.json';
 import { FirestoreErrorInfo, OperationType } from './models';
+
+// Manual Firebase configuration provided by the user for project 'primacomunioneserale'
+const firebaseConfig = {
+  apiKey: 'AIzaSyDL1_1FHgcqjJ8RCCFi4oHFzl0H9bExD1w',
+  authDomain: 'primacomunioneserale.firebaseapp.com',
+  projectId: 'primacomunioneserale',
+  storageBucket: 'primacomunioneserale.firebasestorage.app',
+  messagingSenderId: '331126410952',
+  appId: '1:331126410952:web:f1a48bbe15ba718fcd5ffd',
+  firestoreDatabaseId: 'comunionedb',
+};
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
-export const auth = getAuth(app);
-export const googleProvider = new GoogleAuthProvider();
 
 export function handleFirestoreError(
   error: unknown,
@@ -18,16 +25,12 @@ export function handleFirestoreError(
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
-      userId: auth.currentUser?.uid,
-      email: auth.currentUser?.email,
-      emailVerified: auth.currentUser?.emailVerified,
-      isAnonymous: auth.currentUser?.isAnonymous,
-      tenantId: auth.currentUser?.tenantId,
-      providerInfo:
-        auth.currentUser?.providerData?.map((provider) => ({
-          providerId: provider.providerId,
-          email: provider.email,
-        })) || [],
+      userId: null,
+      email: null,
+      emailVerified: null,
+      isAnonymous: null,
+      tenantId: null,
+      providerInfo: [],
     },
     operationType,
     path,

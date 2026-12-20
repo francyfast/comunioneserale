@@ -16,19 +16,60 @@
         <span class="font-label text-[14px] font-bold">Home</span>
       </a>
 
-      <a
-        routerLink="/riepilogo"
-        class="inline-flex items-center gap-1.5 px-4 min-h-[44px] rounded-full bg-light-secondary-container text-light-on-secondary-container hover:brightness-95 transition-all duration-150 whitespace-nowrap shrink-0"
-      >
-        <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true"
-          >assignment</mat-icon
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          (click)="store.openAdminModal()"
+          aria-label="Area Admin"
+          class="inline-flex items-center gap-1 px-3 min-h-[44px] rounded-full border transition-colors duration-150 whitespace-nowrap cursor-pointer"
+          [class.bg-light-secondary-container]="store.isAdmin()"
+          [class.border-light-secondary]="store.isAdmin()"
+          [class.text-light-on-secondary-container]="store.isAdmin()"
+          [class.bg-light-surface-container-lowest]="!store.isAdmin()"
+          [class.border-light-outline-variant]="!store.isAdmin()"
+          [class.text-light-on-surface]="!store.isAdmin()"
         >
-        <span class="font-label text-[14px] font-bold">Riepilogo</span>
-      </a>
+          <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true"
+            >admin_panel_settings</mat-icon
+          >
+          <span class="font-label text-[13px] font-bold hidden sm:inline">{{
+            store.isAdmin() ? 'Admin attivo' : 'Admin'
+          }}</span>
+        </button>
+
+        <a
+          routerLink="/riepilogo"
+          class="inline-flex items-center gap-1.5 px-4 min-h-[44px] rounded-full bg-light-secondary-container text-light-on-secondary-container hover:brightness-95 transition-all duration-150 whitespace-nowrap shrink-0"
+        >
+          <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true"
+            >assignment</mat-icon
+          >
+          <span class="font-label text-[14px] font-bold">Riepilogo</span>
+        </a>
+      </div>
     </div>
   </header>
 
-  @if (family(); as currentFamily) {
+  @if (store.isLoadingCloud()) {
+    <main class="flex-1 w-full max-w-md md:max-w-2xl mx-auto px-4 py-12 flex flex-col items-center justify-center gap-3 text-center">
+      <mat-icon class="material-symbols-outlined text-light-primary text-[28px] animate-spin" aria-hidden="true">progress_activity</mat-icon>
+      <p class="font-body text-[14px] text-light-on-surface-variant">Caricamento dati online...</p>
+    </main>
+  } @else if (store.cloudError(); as errText) {
+    <main class="flex-1 w-full max-w-md mx-auto px-4 py-12 flex flex-col items-center justify-center gap-4 text-center">
+      <p class="font-body text-[15px] text-light-on-error-container font-bold">
+        {{ errText }}
+      </p>
+      <button
+        type="button"
+        (click)="store.retryConnection()"
+        class="inline-flex items-center gap-1.5 px-5 min-h-[44px] rounded-full bg-light-surface-container text-light-on-surface font-label text-[14px] font-bold cursor-pointer"
+      >
+        <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</mat-icon>
+        <span>Riprova</span>
+      </button>
+    </main>
+  } @else if (family(); as currentFamily) {
     <main
       class="flex-1 w-full max-w-md md:max-w-2xl lg:max-w-3xl mx-auto px-4 md:px-6 py-6 flex flex-col gap-6 pb-14"
     >
@@ -250,6 +291,18 @@
         </button>
       </section>
     </main>
+  } @else {
+    <main class="flex-1 w-full max-w-md mx-auto px-4 py-12 flex flex-col items-center justify-center gap-4 text-center">
+      <p class="font-body text-[15px] text-light-on-surface-variant">
+        Nucleo familiare non trovato nel database online.
+      </p>
+      <a
+        routerLink="/"
+        class="inline-flex items-center gap-1.5 px-5 min-h-[44px] rounded-full bg-light-surface-container text-light-on-surface font-label text-[14px] font-bold"
+      >
+        Torna alla Home
+      </a>
+    </main>
   }
 </div>
 
@@ -412,21 +465,23 @@
           Salva preferenze
         </button>
 
-        <button
-          type="button"
-          (click)="removeActiveParticipant()"
-          class="w-full min-h-[40px] rounded-full font-label text-[13px] font-bold transition-colors cursor-pointer"
-          [class.text-light-on-surface-variant]="confirmDeleteId() !== person.id"
-          [class.hover:text-light-error]="confirmDeleteId() !== person.id"
-          [class.bg-light-error-container]="confirmDeleteId() === person.id"
-          [class.text-light-on-error-container]="confirmDeleteId() === person.id"
-        >
-          {{
-            confirmDeleteId() === person.id
-              ? 'Tocca di nuovo per confermare la rimozione'
-              : 'Rimuovi partecipante'
-          }}
-        </button>
+        @if (store.canDeleteParticipant()) {
+          <button
+            type="button"
+            (click)="removeActiveParticipant()"
+            class="w-full min-h-[40px] rounded-full font-label text-[13px] font-bold transition-colors cursor-pointer"
+            [class.text-light-on-surface-variant]="confirmDeleteId() !== person.id"
+            [class.hover:text-light-error]="confirmDeleteId() !== person.id"
+            [class.bg-light-error-container]="confirmDeleteId() === person.id"
+            [class.text-light-on-error-container]="confirmDeleteId() === person.id"
+          >
+            {{
+              confirmDeleteId() === person.id
+                ? 'Tocca di nuovo per confermare la rimozione'
+                : 'Rimuovi partecipante'
+            }}
+          </button>
+        }
       </form>
     </div>
   </div>

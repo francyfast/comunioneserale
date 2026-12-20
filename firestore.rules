@@ -21,19 +21,13 @@ service cloud.firestore {
       return resource.data;
     }
 
-    function isSignedIn() {
-      return request.auth != null;
+    function isPublicSharedEventId(eventId) {
+      return eventId == 'prima-comunione';
     }
 
-    function isVerified() {
-      return isSignedIn() && request.auth.token.email_verified == true;
-    }
-
-    function isAdmin() {
-      return isVerified() && (
-        request.auth.token.email == 'francyfloro@gmail.com' ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
-      );
+    function isSharedEvent(eventId) {
+      return exists(/databases/$(database)/documents/events/$(eventId)) &&
+        get(/databases/$(database)/documents/events/$(eventId)).data.accessMode == 'shared';
     }
 
     function isValidIntolerances(list) {
@@ -43,16 +37,36 @@ service cloud.firestore {
     }
 
     // ---- Validation Blueprints ----
-    function isValidFamily(data) {
+    function isValidEvent(data) {
       return data.keys().hasAll([
-          'id', 'title', 'photoUrl', 'searchKeywords', 'sortOrder',
-          'tilt', 'staggered', 'ownerId', 'createdAt', 'updatedAt'
+          'id', 'title', 'dateLabel', 'organizerUid', 'accessMode',
+          'createdAt', 'updatedAt'
         ]) &&
         data.keys().hasOnly([
-          'id', 'title', 'photoUrl', 'searchKeywords', 'sortOrder',
-          'tilt', 'staggered', 'ownerId', 'createdAt', 'updatedAt'
+          'id', 'title', 'dateLabel', 'organizerUid', 'accessMode',
+          'createdAt', 'updatedAt'
         ]) &&
         isValidId(data.id) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.dateLabel is string && data.dateLabel.size() >= 1 && data.dateLabel.size() <= 80 &&
+        isValidId(data.organizerUid) &&
+        data.accessMode == 'shared' &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFamily(data, eventId) {
+      return data.keys().hasAll([
+          'id', 'eventId', 'title', 'photoUrl', 'searchKeywords', 'sortOrder',
+          'tilt', 'staggered', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'eventId', 'title', 'photoUrl', 'searchKeywords', 'sortOrder',
+          'tilt', 'staggered', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.eventId) &&
+        data.eventId == eventId &&
         data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
         data.photoUrl is string && data.photoUrl.size() >= 8 && data.photoUrl.size() <= 1000 &&
         data.photoUrl.matches('^https://.*') &&
@@ -60,25 +74,27 @@ service cloud.firestore {
         data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
         data.tilt in ['-rotate-2', '-rotate-1', 'rotate-1', 'rotate-2'] &&
         data.staggered is bool &&
-        isValidId(data.ownerId) &&
+        isValidId(data.createdBy) &&
+        isValidId(data.updatedBy) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
 
-    function isValidParticipant(data, familyId) {
+    function isValidParticipant(data, eventId) {
       return data.keys().hasAll([
-          'id', 'familyId', 'parentId', 'name', 'attending', 'isChild',
-          'vegetarian', 'intolerances', 'notes', 'sortOrder', 'ownerId',
-          'createdAt', 'updatedAt'
+          'id', 'eventId', 'familyId', 'parentId', 'name', 'attending',
+          'isChild', 'vegetarian', 'intolerances', 'notes', 'sortOrder',
+          'createdBy', 'updatedBy', 'createdAt', 'updatedAt'
         ]) &&
         data.keys().hasOnly([
-          'id', 'familyId', 'parentId', 'name', 'attending', 'isChild',
-          'vegetarian', 'intolerances', 'notes', 'sortOrder', 'ownerId',
-          'createdAt', 'updatedAt'
+          'id', 'eventId', 'familyId', 'parentId', 'name', 'attending',
+          'isChild', 'vegetarian', 'intolerances', 'notes', 'sortOrder',
+          'createdBy', 'updatedBy', 'createdAt', 'updatedAt'
         ]) &&
         isValidId(data.id) &&
+        isValidId(data.eventId) &&
+        data.eventId == eventId &&
         isValidId(data.familyId) &&
-        data.familyId == familyId &&
         data.parentId is string && data.parentId.size() <= 64 &&
         (data.parentId == '' || isValidId(data.parentId)) &&
         data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
@@ -88,107 +104,131 @@ service cloud.firestore {
         isValidIntolerances(data.intolerances) &&
         data.notes is string && data.notes.size() <= 500 &&
         data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
-        isValidId(data.ownerId) &&
+        isValidId(data.createdBy) &&
+        isValidId(data.updatedBy) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
 
-    // ---- Families Collection ----
-    match /families/{familyId} {
-      allow get: if isVerified() && isValidId(familyId) && (existing().ownerId == request.auth.uid || isAdmin());
-      allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+    // ---- Centralized Public Event (Open Access Requested by User) ----
+    // NOTE: Deliberately allows unauthenticated access to the single event
+    // 'prima-comunione' with strict schema validation. Review and add Firebase
+    // Auth before sharing broadly or storing sensitive personal data.
+    match /events/{eventId} {
+      allow get: if isPublicSharedEventId(eventId) &&
+        isValidId(eventId) &&
+        (resource == null || existing().accessMode == 'shared');
 
-      allow create: if isVerified() &&
-        isValidId(familyId) &&
-        isValidFamily(incoming()) &&
-        incoming().id == familyId &&
-        incoming().ownerId == request.auth.uid &&
+      allow list: if existing().accessMode == 'shared' &&
+        isPublicSharedEventId(eventId);
+
+      allow create: if isPublicSharedEventId(eventId) &&
+        isValidId(eventId) &&
+        isValidEvent(incoming()) &&
+        incoming().id == eventId &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
 
-      allow update: if isVerified() &&
-        isValidId(familyId) &&
-        isValidFamily(incoming()) &&
-        (
-          (
-            existing().ownerId == request.auth.uid &&
-            incoming().ownerId == existing().ownerId &&
-            incoming().id == existing().id &&
-            incoming().createdAt == existing().createdAt &&
-            incoming().updatedAt == request.time &&
-            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'photoUrl', 'searchKeywords', 'sortOrder', 'tilt', 'staggered', 'updatedAt'])
-          ) ||
-          (
-            isAdmin() &&
-            incoming().ownerId == existing().ownerId &&
-            incoming().id == existing().id &&
-            incoming().createdAt == existing().createdAt &&
-            incoming().updatedAt == request.time &&
-            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'photoUrl', 'searchKeywords', 'sortOrder', 'tilt', 'staggered', 'updatedAt'])
-          )
-        );
+      allow update: if isPublicSharedEventId(eventId) &&
+        isValidId(eventId) &&
+        isValidEvent(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().organizerUid == existing().organizerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'dateLabel', 'updatedAt']);
 
-      allow delete: if isVerified() && isValidId(familyId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow delete: if false;
 
-      // ---- Participants Subcollection (Master Gate synced with parent family) ----
-      match /participants/{participantId} {
-        allow get: if isVerified() && isValidId(familyId) && isValidId(participantId) && (
-          existing().ownerId == request.auth.uid || isAdmin()
-        );
-        allow list: if isVerified() && isValidId(familyId) && (
-          existing().ownerId == request.auth.uid || isAdmin()
-        );
-
-        allow create: if isVerified() &&
+      // ---- Shared Families Subcollection ----
+      match /families/{familyId} {
+        allow get: if isPublicSharedEventId(eventId) &&
+          isValidId(eventId) &&
           isValidId(familyId) &&
-          isValidId(participantId) &&
-          isValidParticipant(incoming(), familyId) &&
-          incoming().id == participantId &&
-          incoming().ownerId == request.auth.uid &&
+          existing().eventId == eventId &&
+          isSharedEvent(eventId);
+
+        allow list: if isPublicSharedEventId(eventId) &&
+          isValidId(eventId) &&
+          existing().eventId == eventId &&
+          isSharedEvent(eventId);
+
+        allow create: if isPublicSharedEventId(eventId) &&
+          isValidId(eventId) &&
+          isValidId(familyId) &&
+          isValidFamily(incoming(), eventId) &&
+          incoming().id == familyId &&
           incoming().createdAt == request.time &&
           incoming().updatedAt == request.time &&
-          exists(/databases/$(database)/documents/families/$(familyId)) &&
-          get(/databases/$(database)/documents/families/$(familyId)).data.ownerId == request.auth.uid;
+          isSharedEvent(eventId);
 
-        allow update: if isVerified() &&
+        allow update: if isPublicSharedEventId(eventId) &&
+          isValidId(eventId) &&
           isValidId(familyId) &&
-          isValidId(participantId) &&
-          isValidParticipant(incoming(), familyId) &&
-          (
-            (
-              existing().ownerId == request.auth.uid &&
-              incoming().ownerId == existing().ownerId &&
-              incoming().id == existing().id &&
-              incoming().familyId == existing().familyId &&
-              incoming().parentId == existing().parentId &&
-              incoming().createdAt == existing().createdAt &&
-              incoming().updatedAt == request.time &&
-              exists(/databases/$(database)/documents/families/$(familyId)) &&
-              get(/databases/$(database)/documents/families/$(familyId)).data.ownerId == request.auth.uid &&
-              incoming().diff(existing()).affectedKeys().hasOnly(['name', 'attending', 'isChild', 'vegetarian', 'intolerances', 'notes', 'sortOrder', 'updatedAt'])
-            ) ||
-            (
-              isAdmin() &&
-              incoming().ownerId == existing().ownerId &&
-              incoming().id == existing().id &&
-              incoming().familyId == existing().familyId &&
-              incoming().parentId == existing().parentId &&
-              incoming().createdAt == existing().createdAt &&
-              incoming().updatedAt == request.time &&
-              incoming().diff(existing()).affectedKeys().hasOnly(['name', 'attending', 'isChild', 'vegetarian', 'intolerances', 'notes', 'sortOrder', 'updatedAt'])
-            )
-          );
+          isValidFamily(incoming(), eventId) &&
+          incoming().id == existing().id &&
+          incoming().eventId == existing().eventId &&
+          incoming().createdBy == existing().createdBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          isSharedEvent(eventId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'searchKeywords', 'updatedBy', 'updatedAt'
+          ]);
 
-        allow delete: if isVerified() && isValidId(familyId) && isValidId(participantId) && (
-          existing().ownerId == request.auth.uid || isAdmin()
-        );
+        allow delete: if false;
+      }
+
+      // ---- Shared Participants Subcollection ----
+      match /participants/{participantId} {
+        allow get: if isPublicSharedEventId(eventId) &&
+          isValidId(eventId) &&
+          isValidId(participantId) &&
+          existing().eventId == eventId &&
+          isSharedEvent(eventId);
+
+        allow list: if isPublicSharedEventId(eventId) &&
+          isValidId(eventId) &&
+          existing().eventId == eventId &&
+          isSharedEvent(eventId);
+
+        allow create: if isPublicSharedEventId(eventId) &&
+          isValidId(eventId) &&
+          isValidId(participantId) &&
+          isValidParticipant(incoming(), eventId) &&
+          incoming().id == participantId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isSharedEvent(eventId) &&
+          exists(/databases/$(database)/documents/events/$(eventId)/families/$(incoming().familyId));
+
+        allow update: if isPublicSharedEventId(eventId) &&
+          isValidId(eventId) &&
+          isValidId(participantId) &&
+          isValidParticipant(incoming(), eventId) &&
+          incoming().id == existing().id &&
+          incoming().eventId == existing().eventId &&
+          incoming().familyId == existing().familyId &&
+          incoming().parentId == existing().parentId &&
+          incoming().createdBy == existing().createdBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          isSharedEvent(eventId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'attending', 'isChild', 'vegetarian', 'intolerances',
+            'notes', 'sortOrder', 'updatedBy', 'updatedAt'
+          ]);
+
+        allow delete: if isPublicSharedEventId(eventId) &&
+          isValidId(eventId) &&
+          isValidId(participantId) &&
+          isSharedEvent(eventId);
       }
     }
 
-    // ---- Admins Marker Collection (managed out-of-band) ----
+    // ---- Admins Marker Collection (locked down) ----
     match /admins/{adminId} {
-      allow get: if isVerified() && isValidId(adminId) && adminId == request.auth.uid;
-      allow list, create, update, delete: if false;
+      allow read, write: if false;
     }
   }
 }

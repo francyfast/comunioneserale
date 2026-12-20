@@ -15,12 +15,60 @@
         >
         <span class="font-label text-[14px] font-bold">Home</span>
       </a>
-      <span class="font-label text-[12px] font-bold text-light-primary whitespace-nowrap"
-        >Prima Comunione</span
+      <button
+        type="button"
+        (click)="store.openAdminModal()"
+        aria-label="Area Admin"
+        class="inline-flex items-center gap-1 px-3.5 min-h-[44px] rounded-full border transition-colors duration-150 whitespace-nowrap cursor-pointer"
+        [class.bg-light-secondary-container]="store.isAdmin()"
+        [class.border-light-secondary]="store.isAdmin()"
+        [class.text-light-on-secondary-container]="store.isAdmin()"
+        [class.bg-light-surface-container-lowest]="!store.isAdmin()"
+        [class.border-light-outline-variant]="!store.isAdmin()"
+        [class.text-light-on-surface]="!store.isAdmin()"
       >
+        <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true"
+          >admin_panel_settings</mat-icon
+        >
+        <span class="font-label text-[13px] font-bold">{{
+          store.isAdmin() ? 'Admin attivo' : 'Admin'
+        }}</span>
+      </button>
     </div>
   </header>
 
+  @if (store.isLoadingCloud()) {
+    <main class="flex-1 w-full max-w-md md:max-w-2xl mx-auto px-4 py-12 flex flex-col items-center justify-center gap-3 text-center">
+      <mat-icon class="material-symbols-outlined text-light-primary text-[28px] animate-spin" aria-hidden="true">progress_activity</mat-icon>
+      <p class="font-body text-[14px] text-light-on-surface-variant">Caricamento riepilogo online...</p>
+    </main>
+  } @else if (store.cloudError(); as errText) {
+    <main class="flex-1 w-full max-w-md mx-auto px-4 py-12 flex flex-col items-center justify-center gap-4 text-center">
+      <p class="font-body text-[15px] text-light-on-error-container font-bold">
+        {{ errText }}
+      </p>
+      <button
+        type="button"
+        (click)="store.retryConnection()"
+        class="inline-flex items-center gap-1.5 px-5 min-h-[44px] rounded-full bg-light-surface-container text-light-on-surface font-label text-[14px] font-bold cursor-pointer"
+      >
+        <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</mat-icon>
+        <span>Riprova</span>
+      </button>
+    </main>
+  } @else if (!store.eventExists()) {
+    <main class="flex-1 w-full max-w-md mx-auto px-4 py-12 flex flex-col items-center justify-center gap-4 text-center">
+      <p class="font-body text-[15px] text-light-on-surface-variant">
+        Il database condiviso non è ancora stato inizializzato.
+      </p>
+      <a
+        routerLink="/"
+        class="inline-flex items-center gap-1.5 px-5 min-h-[44px] rounded-full bg-light-surface-container text-light-on-surface font-label text-[14px] font-bold"
+      >
+        Torna alla Home
+      </a>
+    </main>
+  } @else {
   <main
     class="flex-1 w-full max-w-md md:max-w-3xl lg:max-w-4xl mx-auto px-4 md:px-6 py-6 flex flex-col gap-6 pb-14"
   >
@@ -243,4 +291,5 @@
       }
     </section>
   </main>
+  }
 </div>
