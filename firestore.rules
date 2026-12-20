@@ -1,0 +1,194 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Global Security Primitives ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'francyfloro@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidIntolerances(list) {
+      return list is list &&
+        list.size() <= 15 &&
+        (list.size() == 0 || (list[0] is string && list[0].size() >= 1 && list[0].size() <= 60));
+    }
+
+    // ---- Validation Blueprints ----
+    function isValidFamily(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'photoUrl', 'searchKeywords', 'sortOrder',
+          'tilt', 'staggered', 'ownerId', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'photoUrl', 'searchKeywords', 'sortOrder',
+          'tilt', 'staggered', 'ownerId', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+        data.photoUrl is string && data.photoUrl.size() >= 8 && data.photoUrl.size() <= 1000 &&
+        data.photoUrl.matches('^https://.*') &&
+        data.searchKeywords is string && data.searchKeywords.size() <= 300 &&
+        data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+        data.tilt in ['-rotate-2', '-rotate-1', 'rotate-1', 'rotate-2'] &&
+        data.staggered is bool &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidParticipant(data, familyId) {
+      return data.keys().hasAll([
+          'id', 'familyId', 'parentId', 'name', 'attending', 'isChild',
+          'vegetarian', 'intolerances', 'notes', 'sortOrder', 'ownerId',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'familyId', 'parentId', 'name', 'attending', 'isChild',
+          'vegetarian', 'intolerances', 'notes', 'sortOrder', 'ownerId',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.familyId) &&
+        data.familyId == familyId &&
+        data.parentId is string && data.parentId.size() <= 64 &&
+        (data.parentId == '' || isValidId(data.parentId)) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.attending is bool &&
+        data.isChild is bool &&
+        data.vegetarian is bool &&
+        isValidIntolerances(data.intolerances) &&
+        data.notes is string && data.notes.size() <= 500 &&
+        data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // ---- Families Collection ----
+    match /families/{familyId} {
+      allow get: if isVerified() && isValidId(familyId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isVerified() &&
+        isValidId(familyId) &&
+        isValidFamily(incoming()) &&
+        incoming().id == familyId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerified() &&
+        isValidId(familyId) &&
+        isValidFamily(incoming()) &&
+        (
+          (
+            existing().ownerId == request.auth.uid &&
+            incoming().ownerId == existing().ownerId &&
+            incoming().id == existing().id &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().updatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'photoUrl', 'searchKeywords', 'sortOrder', 'tilt', 'staggered', 'updatedAt'])
+          ) ||
+          (
+            isAdmin() &&
+            incoming().ownerId == existing().ownerId &&
+            incoming().id == existing().id &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().updatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'photoUrl', 'searchKeywords', 'sortOrder', 'tilt', 'staggered', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isVerified() && isValidId(familyId) && (existing().ownerId == request.auth.uid || isAdmin());
+
+      // ---- Participants Subcollection (Master Gate synced with parent family) ----
+      match /participants/{participantId} {
+        allow get: if isVerified() && isValidId(familyId) && isValidId(participantId) && (
+          existing().ownerId == request.auth.uid || isAdmin()
+        );
+        allow list: if isVerified() && isValidId(familyId) && (
+          existing().ownerId == request.auth.uid || isAdmin()
+        );
+
+        allow create: if isVerified() &&
+          isValidId(familyId) &&
+          isValidId(participantId) &&
+          isValidParticipant(incoming(), familyId) &&
+          incoming().id == participantId &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/families/$(familyId)) &&
+          get(/databases/$(database)/documents/families/$(familyId)).data.ownerId == request.auth.uid;
+
+        allow update: if isVerified() &&
+          isValidId(familyId) &&
+          isValidId(participantId) &&
+          isValidParticipant(incoming(), familyId) &&
+          (
+            (
+              existing().ownerId == request.auth.uid &&
+              incoming().ownerId == existing().ownerId &&
+              incoming().id == existing().id &&
+              incoming().familyId == existing().familyId &&
+              incoming().parentId == existing().parentId &&
+              incoming().createdAt == existing().createdAt &&
+              incoming().updatedAt == request.time &&
+              exists(/databases/$(database)/documents/families/$(familyId)) &&
+              get(/databases/$(database)/documents/families/$(familyId)).data.ownerId == request.auth.uid &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['name', 'attending', 'isChild', 'vegetarian', 'intolerances', 'notes', 'sortOrder', 'updatedAt'])
+            ) ||
+            (
+              isAdmin() &&
+              incoming().ownerId == existing().ownerId &&
+              incoming().id == existing().id &&
+              incoming().familyId == existing().familyId &&
+              incoming().parentId == existing().parentId &&
+              incoming().createdAt == existing().createdAt &&
+              incoming().updatedAt == request.time &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['name', 'attending', 'isChild', 'vegetarian', 'intolerances', 'notes', 'sortOrder', 'updatedAt'])
+            )
+          );
+
+        allow delete: if isVerified() && isValidId(familyId) && isValidId(participantId) && (
+          existing().ownerId == request.auth.uid || isAdmin()
+        );
+      }
+    }
+
+    // ---- Admins Marker Collection (managed out-of-band) ----
+    match /admins/{adminId} {
+      allow get: if isVerified() && isValidId(adminId) && adminId == request.auth.uid;
+      allow list, create, update, delete: if false;
+    }
+  }
+}

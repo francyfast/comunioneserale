@@ -1,0 +1,199 @@
+{
+  "entities": {
+    "Family": {
+      "title": "Family",
+      "description": "A family group (nucleo familiare) invited to the Prima Comunione ceremony.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Stable identifier slug for the family group.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Display title of the family group, e.g. 'Conti & Rinaldi'.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "URL for the family portrait photo.",
+          "minLength": 1,
+          "maxLength": 1000,
+          "pattern": "^https://.*"
+        },
+        "searchKeywords": {
+          "type": "string",
+          "description": "Lowercase searchable keywords combining surnames and first names.",
+          "maxLength": 300
+        },
+        "sortOrder": {
+          "type": "integer",
+          "description": "Display order in the staggered family collage."
+        },
+        "tilt": {
+          "type": "string",
+          "description": "Visual rotation preset for the polaroid card.",
+          "enum": ["-rotate-2", "-rotate-1", "rotate-1", "rotate-2"]
+        },
+        "staggered": {
+          "type": "boolean",
+          "description": "Whether the card is staggered vertically in the mobile collage."
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who owns this workspace copy.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the family record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the family record was last updated."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "photoUrl",
+        "searchKeywords",
+        "sortOrder",
+        "tilt",
+        "staggered",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Participant": {
+      "title": "Participant",
+      "description": "An individual guest within a family group, supporting optional parent-child descending branches.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the participant.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "familyId": {
+          "type": "string",
+          "description": "ID of the parent family document.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "parentId": {
+          "type": "string",
+          "description": "Empty string for root members, or parent participant ID for descending branches.",
+          "maxLength": 64
+        },
+        "name": {
+          "type": "string",
+          "description": "Full name of the participant.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "attending": {
+          "type": "boolean",
+          "description": "Whether the participant has confirmed attendance."
+        },
+        "isChild": {
+          "type": "boolean",
+          "description": "True if the participant is a child (Bambino), false for adult (Adulto)."
+        },
+        "vegetarian": {
+          "type": "boolean",
+          "description": "Whether the participant requires a vegetarian menu."
+        },
+        "intolerances": {
+          "type": "array",
+          "description": "List of food intolerances (maximum 15 entries)."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional free-text notes (e.g., high chair, arrival time).",
+          "maxLength": 500
+        },
+        "sortOrder": {
+          "type": "integer",
+          "description": "Display order within the family tree."
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owning user.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the participant was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the participant was last updated."
+        }
+      },
+      "required": [
+        "id",
+        "familyId",
+        "parentId",
+        "name",
+        "attending",
+        "isChild",
+        "vegetarian",
+        "intolerances",
+        "notes",
+        "sortOrder",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Marker document granting organizer/admin access for the given UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/families/{familyId}": {
+      "schema": { "$ref": "#/entities/Family" },
+      "description": "Family groups (nuclei familiari) owned by the authenticated user."
+    },
+    "/families/{familyId}/participants/{participantId}": {
+      "schema": { "$ref": "#/entities/Participant" },
+      "description": "Participants belonging to a specific family group, inheriting ownership from the parent family document."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Read-only admin marker documents managed out-of-band."
+    }
+  }
+}

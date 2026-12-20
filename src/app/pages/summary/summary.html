@@ -1,0 +1,246 @@
+<div class="min-h-screen flex flex-col animate-surface-enter">
+  <header
+    class="sticky top-0 z-20 border-b border-light-outline-variant bg-light-surface-container-lowest/95 backdrop-blur-sm"
+  >
+    <div
+      class="w-full max-w-md md:max-w-3xl lg:max-w-4xl mx-auto px-4 md:px-6 h-16 flex items-center justify-between gap-2"
+    >
+      <a
+        routerLink="/"
+        aria-label="Torna alla Home"
+        class="inline-flex items-center gap-1.5 px-4 min-h-[44px] rounded-full bg-light-surface-container text-light-on-surface hover:bg-light-surface-container-high transition-colors duration-150 whitespace-nowrap shrink-0"
+      >
+        <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true"
+          >arrow_back</mat-icon
+        >
+        <span class="font-label text-[14px] font-bold">Home</span>
+      </a>
+      <span class="font-label text-[12px] font-bold text-light-primary whitespace-nowrap"
+        >Prima Comunione</span
+      >
+    </div>
+  </header>
+
+  <main
+    class="flex-1 w-full max-w-md md:max-w-3xl lg:max-w-4xl mx-auto px-4 md:px-6 py-6 flex flex-col gap-6 pb-14"
+  >
+    <section class="flex flex-col gap-1">
+      <h1
+        class="font-headline text-[26px] leading-[32px] lg:text-[32px] lg:leading-[38px] font-bold text-light-on-surface"
+      >
+        Riepilogo
+      </h1>
+      <p class="font-body text-[14px] lg:text-[15px] text-light-on-surface-variant">
+        Tocca una card per visualizzare l'elenco preciso dei partecipanti di
+        quel gruppo.
+      </p>
+    </section>
+
+    <section class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+      <button
+        type="button"
+        (click)="selectGroup('totale')"
+        class="col-span-2 md:col-span-4 rounded-[20px] bg-light-surface-container-lowest p-4 md:p-5 shadow-sm flex items-center justify-between gap-4 text-left transition-colors duration-150 cursor-pointer"
+        [class.border-2]="selectedGroup() === 'totale'"
+        [class.border-light-primary]="selectedGroup() === 'totale'"
+        [class.border]="selectedGroup() !== 'totale'"
+        [class.border-light-outline-variant]="selectedGroup() !== 'totale'"
+      >
+        <div class="flex items-center gap-4">
+          <div
+            class="w-12 h-12 rounded-full bg-light-surface-variant flex items-center justify-center text-light-primary shrink-0"
+          >
+            <mat-icon class="material-symbols-outlined text-[24px]" aria-hidden="true"
+              >groups</mat-icon
+            >
+          </div>
+          <div>
+            <h2 class="font-title text-[20px] font-bold text-light-on-surface">
+              Totale Partecipanti
+            </h2>
+            <p class="font-body text-[14px] text-light-on-surface-variant">
+              Tutti i confermati
+            </p>
+          </div>
+        </div>
+        <span
+          class="font-mono text-[24px] font-bold text-light-primary tabular-nums"
+          >{{ store.totalConfirmed() }}</span
+        >
+      </button>
+
+      <button
+        type="button"
+        (click)="selectGroup('adulti')"
+        class="rounded-[20px] bg-light-surface-container-lowest p-4 shadow-sm flex flex-col gap-2 text-left transition-colors duration-150 cursor-pointer"
+        [class.border-2]="selectedGroup() === 'adulti'"
+        [class.border-light-primary]="selectedGroup() === 'adulti'"
+        [class.border]="selectedGroup() !== 'adulti'"
+        [class.border-light-outline-variant]="selectedGroup() !== 'adulti'"
+      >
+        <div class="flex items-center justify-between w-full">
+          <div
+            class="w-10 h-10 rounded-full bg-light-surface-container flex items-center justify-center text-light-primary"
+          >
+            <mat-icon class="material-symbols-outlined text-[20px]" aria-hidden="true"
+              >person</mat-icon
+            >
+          </div>
+          <span
+            class="font-mono text-[22px] font-bold text-light-on-surface tabular-nums"
+            >{{ store.adultsConfirmed() }}</span
+          >
+        </div>
+        <span class="font-title text-[16px] font-bold text-light-on-surface"
+          >Adulti</span
+        >
+      </button>
+
+      <button
+        type="button"
+        (click)="selectGroup('bambini')"
+        class="rounded-[20px] bg-light-surface-container-lowest p-4 shadow-sm flex flex-col gap-2 text-left transition-colors duration-150 cursor-pointer"
+        [class.border-2]="selectedGroup() === 'bambini'"
+        [class.border-light-primary]="selectedGroup() === 'bambini'"
+        [class.border]="selectedGroup() !== 'bambini'"
+        [class.border-light-outline-variant]="selectedGroup() !== 'bambini'"
+      >
+        <div class="flex items-center justify-between w-full">
+          <div
+            class="w-10 h-10 rounded-full bg-light-secondary-container flex items-center justify-center text-light-on-secondary-container"
+          >
+            <mat-icon class="material-symbols-outlined text-[20px]" aria-hidden="true"
+              >child_care</mat-icon
+            >
+          </div>
+          <span
+            class="font-mono text-[22px] font-bold text-light-on-surface tabular-nums"
+            >{{ store.childrenConfirmed() }}</span
+          >
+        </div>
+        <span class="font-title text-[16px] font-bold text-light-on-surface"
+          >Bambini</span
+        >
+      </button>
+
+      <button
+        type="button"
+        (click)="selectGroup('vegetariani')"
+        class="rounded-[20px] bg-light-surface-container-lowest p-4 shadow-sm flex flex-col gap-2 text-left transition-colors duration-150 cursor-pointer"
+        [class.border-2]="selectedGroup() === 'vegetariani'"
+        [class.border-light-primary]="selectedGroup() === 'vegetariani'"
+        [class.border]="selectedGroup() !== 'vegetariani'"
+        [class.border-light-outline-variant]="selectedGroup() !== 'vegetariani'"
+      >
+        <div class="flex items-center justify-between w-full">
+          <div
+            class="w-10 h-10 rounded-full bg-light-tertiary text-light-on-tertiary flex items-center justify-center"
+          >
+            <mat-icon class="material-symbols-outlined text-[20px]" aria-hidden="true"
+              >eco</mat-icon
+            >
+          </div>
+          <span
+            class="font-mono text-[22px] font-bold text-light-on-surface tabular-nums"
+            >{{ store.vegetarianConfirmed() }}</span
+          >
+        </div>
+        <span class="font-title text-[16px] font-bold text-light-on-surface"
+          >Vegetariani</span
+        >
+      </button>
+
+      <button
+        type="button"
+        (click)="selectGroup('intolleranti')"
+        class="rounded-[20px] bg-light-surface-container-lowest p-4 shadow-sm flex flex-col gap-2 text-left transition-colors duration-150 cursor-pointer"
+        [class.border-2]="selectedGroup() === 'intolleranti'"
+        [class.border-light-primary]="selectedGroup() === 'intolleranti'"
+        [class.border]="selectedGroup() !== 'intolleranti'"
+        [class.border-light-outline-variant]="selectedGroup() !== 'intolleranti'"
+      >
+        <div class="flex items-center justify-between w-full">
+          <div
+            class="w-10 h-10 rounded-full bg-light-error-container text-light-on-error-container flex items-center justify-center"
+          >
+            <mat-icon class="material-symbols-outlined text-[20px]" aria-hidden="true"
+              >medical_information</mat-icon
+            >
+          </div>
+          <span
+            class="font-mono text-[22px] font-bold text-light-on-surface tabular-nums"
+            >{{ store.intolerantConfirmed() }}</span
+          >
+        </div>
+        <span class="font-title text-[16px] font-bold text-light-on-surface"
+          >Intolleranti</span
+        >
+      </button>
+    </section>
+
+    <section
+      class="rounded-[20px] bg-light-surface-container-lowest border border-light-outline-variant p-4 md:p-5 shadow-sm flex flex-col gap-4"
+    >
+      <div
+        class="flex items-center justify-between gap-2 border-b border-light-outline-variant pb-3"
+      >
+        <h3
+          class="font-headline text-[22px] leading-[28px] font-bold text-light-on-surface"
+        >
+          {{ groupHeading() }}
+        </h3>
+        <span class="font-label text-[12px] font-bold text-light-primary tabular-nums whitespace-nowrap">
+          {{ countLabel(filteredParticipants().length) }}
+        </span>
+      </div>
+
+      @if (filteredParticipants().length > 0) {
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          @for (item of filteredParticipants(); track item.id) {
+            <li>
+              <a
+                [routerLink]="['/nucleo', item.familyId]"
+                class="p-3 rounded-[14px] bg-light-surface-container-low border border-light-outline-variant/80 hover:border-light-primary flex items-center justify-between gap-3 transition-colors duration-150"
+              >
+                <div class="flex flex-col min-w-0">
+                  <span
+                    class="font-title text-[16px] font-bold text-light-on-surface truncate"
+                    >{{ item.name }}</span
+                  >
+                  <span
+                    class="font-body text-[14px] text-light-on-surface-variant truncate"
+                    >{{ item.familyTitle }}</span
+                  >
+                </div>
+
+                <span
+                  class="px-2.5 py-0.5 rounded-full font-label text-[12px] font-bold shrink-0 max-w-[140px] truncate"
+                  [class.bg-light-error-container]="
+                    primaryTagKind(item) === 'intol'
+                  "
+                  [class.text-light-on-error-container]="
+                    primaryTagKind(item) === 'intol'
+                  "
+                  [class.bg-light-tertiary]="primaryTagKind(item) === 'veg'"
+                  [class.text-light-on-tertiary]="primaryTagKind(item) === 'veg'"
+                  [class.bg-light-surface-container]="
+                    primaryTagKind(item) === 'default'
+                  "
+                  [class.text-light-on-surface-variant]="
+                    primaryTagKind(item) === 'default'
+                  "
+                >
+                  {{ primaryTagLabel(item) }}
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="py-6 text-center font-body text-[14px] text-light-on-surface-variant">
+          Nessun partecipante confermato in questo gruppo.
+        </p>
+      }
+    </section>
+  </main>
+</div>

@@ -1,0 +1,488 @@
+<div class="min-h-screen flex flex-col animate-surface-enter">
+  <header
+    class="sticky top-0 z-20 border-b border-light-outline-variant bg-light-surface-container-lowest/95 backdrop-blur-sm"
+  >
+    <div
+      class="w-full max-w-md md:max-w-2xl lg:max-w-3xl mx-auto px-4 md:px-6 h-16 flex items-center justify-between gap-2"
+    >
+      <a
+        routerLink="/"
+        aria-label="Torna alla Home"
+        class="inline-flex items-center gap-1.5 px-4 min-h-[44px] rounded-full bg-light-surface-container text-light-on-surface hover:bg-light-surface-container-high transition-colors duration-150 whitespace-nowrap shrink-0"
+      >
+        <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true"
+          >arrow_back</mat-icon
+        >
+        <span class="font-label text-[14px] font-bold">Home</span>
+      </a>
+
+      <a
+        routerLink="/riepilogo"
+        class="inline-flex items-center gap-1.5 px-4 min-h-[44px] rounded-full bg-light-secondary-container text-light-on-secondary-container hover:brightness-95 transition-all duration-150 whitespace-nowrap shrink-0"
+      >
+        <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true"
+          >assignment</mat-icon
+        >
+        <span class="font-label text-[14px] font-bold">Riepilogo</span>
+      </a>
+    </div>
+  </header>
+
+  @if (family(); as currentFamily) {
+    <main
+      class="flex-1 w-full max-w-md md:max-w-2xl lg:max-w-3xl mx-auto px-4 md:px-6 py-6 flex flex-col gap-6 pb-14"
+    >
+      <section
+        class="rounded-[20px] bg-light-surface-container-lowest border border-light-outline-variant p-4 md:p-5 shadow-sm flex items-center gap-4"
+      >
+        <div
+          class="w-16 h-16 md:w-20 md:h-20 rounded-[14px] overflow-hidden shrink-0 border border-light-outline-variant bg-light-surface-container flex items-center justify-center"
+        >
+          @if (!photoFailed()) {
+            <img
+              [src]="currentFamily.photoUrl"
+              [alt]="'Foto nucleo familiare ' + currentFamily.title"
+              referrerpolicy="no-referrer"
+              (error)="photoFailed.set(true)"
+              class="w-full h-full object-cover"
+            />
+          } @else {
+            <mat-icon
+              class="material-symbols-outlined text-[28px] text-light-on-surface-variant"
+              aria-hidden="true"
+              >groups</mat-icon
+            >
+          }
+        </div>
+        <div class="flex flex-col gap-1 min-w-0">
+          <span class="font-label text-[12px] font-bold text-light-primary"
+            >Nucleo Familiare</span
+          >
+          <h1
+            class="font-headline text-[26px] leading-[32px] font-bold text-light-on-surface truncate"
+          >
+            {{ currentFamily.title }}
+          </h1>
+          <p class="font-body text-[14px] leading-[20px] text-light-on-surface-variant">
+            Metti il visto per confermare e tocca un nome per dieta o note.
+          </p>
+        </div>
+      </section>
+
+      <section class="flex flex-col gap-4">
+        <div class="flex items-center justify-between gap-2">
+          <h2
+            class="font-headline text-[22px] leading-[28px] font-bold text-light-on-surface"
+          >
+            Partecipanti
+          </h2>
+          <span class="font-mono text-[16px] font-bold text-light-primary tabular-nums">
+            {{ currentFamily.confirmedCount }} / {{ currentFamily.totalCount }}
+          </span>
+        </div>
+
+        <div class="flex flex-col gap-4">
+          @for (member of tree(); track member.id) {
+            <div class="flex flex-col gap-2">
+              <div
+                class="rounded-[20px] bg-light-surface-container-lowest border border-light-outline-variant p-4 shadow-sm flex flex-col gap-2.5 transition-opacity duration-150"
+                [class.opacity-70]="!member.attending"
+              >
+                <div class="flex items-center justify-between gap-3">
+                  <label
+                    class="inline-flex items-center gap-3 cursor-pointer flex-1 min-w-0 min-h-[44px]"
+                  >
+                    <input
+                      type="checkbox"
+                      [checked]="member.attending"
+                      (change)="toggleAttendance(member, $event)"
+                      class="w-5 h-5 rounded-md border-light-outline text-light-primary accent-light-primary focus:ring-light-primary shrink-0 cursor-pointer"
+                    />
+                    <span
+                      class="font-title text-[16px] font-bold text-light-on-surface truncate"
+                      >{{ member.name }}</span
+                    >
+                  </label>
+
+                  <button
+                    type="button"
+                    (click)="openDetailModal(member)"
+                    class="inline-flex items-center gap-1 px-3 min-h-[36px] rounded-full bg-light-surface-container text-light-on-surface-variant hover:bg-light-surface-container-high font-label text-[12px] font-bold shrink-0 cursor-pointer transition-colors"
+                  >
+                    <mat-icon class="material-symbols-outlined text-[15px]" aria-hidden="true"
+                      >tune</mat-icon
+                    >
+                    <span>Dettagli</span>
+                  </button>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1.5 pl-8">
+                  <span
+                    class="px-2 py-0.5 rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-[12px] font-bold"
+                  >
+                    {{ member.isChild ? 'Bambino' : 'Adulto' }}
+                  </span>
+                  @if (member.vegetarian) {
+                    <span
+                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-light-tertiary text-light-on-tertiary font-label text-[12px] font-bold"
+                    >
+                      <mat-icon class="material-symbols-outlined text-[13px]" aria-hidden="true"
+                        >eco</mat-icon
+                      >
+                      <span>Vegetariano</span>
+                    </span>
+                  }
+                  @for (intol of member.intolerances; track intol) {
+                    <span
+                      class="px-2 py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-[12px] font-bold"
+                    >
+                      No {{ intol }}
+                    </span>
+                  }
+                  @if (member.notes) {
+                    <span
+                      class="px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-[12px] font-bold"
+                    >
+                      {{ member.notes }}
+                    </span>
+                  }
+                </div>
+
+                <button
+                  type="button"
+                  (click)="openAddModal(member)"
+                  class="self-start ml-8 inline-flex items-center gap-1 text-light-tertiary font-label text-[12px] font-bold hover:underline min-h-[32px] cursor-pointer"
+                >
+                  <mat-icon class="material-symbols-outlined text-[15px]" aria-hidden="true"
+                    >subdirectory_arrow_right</mat-icon
+                  >
+                  <span>Aggiungi ramo discendente</span>
+                </button>
+              </div>
+
+              @if (member.children.length > 0) {
+                <div
+                  class="ml-5 pl-4 border-l-2 border-light-tertiary flex flex-col gap-2"
+                >
+                  @for (child of member.children; track child.id) {
+                    <div
+                      class="rounded-[20px] bg-light-surface-container-lowest border border-light-outline-variant p-4 shadow-sm flex flex-col gap-2 transition-opacity duration-150"
+                      [class.opacity-70]="!child.attending"
+                    >
+                      <div class="flex items-center justify-between gap-3">
+                        <label
+                          class="inline-flex items-center gap-3 cursor-pointer flex-1 min-w-0 min-h-[44px]"
+                        >
+                          <input
+                            type="checkbox"
+                            [checked]="child.attending"
+                            (change)="toggleAttendance(child, $event)"
+                            class="w-5 h-5 rounded-md border-light-outline text-light-primary accent-light-primary focus:ring-light-primary shrink-0 cursor-pointer"
+                          />
+                          <span
+                            class="font-title text-[16px] font-bold text-light-on-surface truncate"
+                            >{{ child.name }}</span
+                          >
+                        </label>
+
+                        <button
+                          type="button"
+                          (click)="openDetailModal(child)"
+                          class="inline-flex items-center gap-1 px-3 min-h-[36px] rounded-full bg-light-surface-container text-light-on-surface-variant hover:bg-light-surface-container-high font-label text-[12px] font-bold shrink-0 cursor-pointer transition-colors"
+                        >
+                          <mat-icon class="material-symbols-outlined text-[15px]" aria-hidden="true"
+                            >tune</mat-icon
+                          >
+                          <span>Dettagli</span>
+                        </button>
+                      </div>
+
+                      <div class="flex flex-wrap items-center gap-1.5 pl-8">
+                        <span
+                          class="px-2 py-0.5 rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-[12px] font-bold"
+                        >
+                          {{ child.isChild ? 'Bambino' : 'Adulto' }}
+                        </span>
+                        @if (child.vegetarian) {
+                          <span
+                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-light-tertiary text-light-on-tertiary font-label text-[12px] font-bold"
+                          >
+                            <mat-icon class="material-symbols-outlined text-[13px]" aria-hidden="true"
+                              >eco</mat-icon
+                            >
+                            <span>Vegetariano</span>
+                          </span>
+                        }
+                        @for (intol of child.intolerances; track intol) {
+                          <span
+                            class="px-2 py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-[12px] font-bold"
+                          >
+                            No {{ intol }}
+                          </span>
+                        }
+                        @if (child.notes) {
+                          <span
+                            class="px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-[12px] font-bold"
+                          >
+                            {{ child.notes }}
+                          </span>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <button
+          type="button"
+          (click)="openAddModal(null)"
+          class="w-full inline-flex items-center justify-center gap-2 px-6 min-h-[48px] rounded-full bg-light-primary text-light-on-primary shadow-sm hover:bg-light-primary-container transition-colors duration-150 cursor-pointer"
+        >
+          <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true"
+            >person_add</mat-icon
+          >
+          <span class="font-label text-[14px] font-bold tracking-[0.2px]"
+            >Aggiungi nuovo partecipante</span
+          >
+        </button>
+      </section>
+    </main>
+  }
+</div>
+
+@if (activeParticipant(); as person) {
+  <div
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="detail-modal-title"
+    class="fixed inset-0 z-50 flex items-end md:items-center justify-center p-2 md:p-6"
+  >
+    <button
+      type="button"
+      aria-label="Chiudi dettagli"
+      (click)="closeDetailModal()"
+      class="fixed inset-0 bg-light-on-surface/50 backdrop-blur-[1px] cursor-default"
+    ></button>
+
+    <div
+      class="relative z-10 w-full max-w-md rounded-[28px] bg-light-surface-container-lowest border border-light-outline-variant p-6 shadow-xl flex flex-col gap-4 max-h-[90vh] overflow-y-auto animate-sheet-enter"
+    >
+      <div
+        class="flex items-center justify-between gap-2 pb-3 border-b border-light-outline-variant"
+      >
+        <div class="min-w-0">
+          <span class="font-label text-[12px] font-bold text-light-primary"
+            >Dettagli Partecipante</span
+          >
+          <h3
+            id="detail-modal-title"
+            class="font-headline text-[22px] leading-[28px] font-bold text-light-on-surface truncate"
+          >
+            {{ person.name }}
+          </h3>
+        </div>
+        <button
+          type="button"
+          (click)="closeDetailModal()"
+          aria-label="Chiudi dettagli"
+          class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container text-light-on-surface hover:bg-light-surface-container-high shrink-0 cursor-pointer"
+        >
+          <mat-icon class="material-symbols-outlined text-[20px]" aria-hidden="true"
+            >close</mat-icon
+          >
+        </button>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <span class="font-title text-[16px] font-bold text-light-on-surface"
+          >Fascia d'età</span
+        >
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            (click)="tempIsChild.set(false)"
+            class="min-h-[44px] px-4 rounded-full border font-label text-[14px] font-bold transition-colors duration-150 cursor-pointer"
+            [class.border-light-primary]="!tempIsChild()"
+            [class.bg-light-primary]="!tempIsChild()"
+            [class.text-light-on-primary]="!tempIsChild()"
+            [class.border-light-outline-variant]="tempIsChild()"
+            [class.bg-light-surface-container-low]="tempIsChild()"
+            [class.text-light-on-surface]="tempIsChild()"
+          >
+            Adulto
+          </button>
+          <button
+            type="button"
+            (click)="tempIsChild.set(true)"
+            class="min-h-[44px] px-4 rounded-full border font-label text-[14px] font-bold transition-colors duration-150 cursor-pointer"
+            [class.border-light-primary]="tempIsChild()"
+            [class.bg-light-primary]="tempIsChild()"
+            [class.text-light-on-primary]="tempIsChild()"
+            [class.border-light-outline-variant]="!tempIsChild()"
+            [class.bg-light-surface-container-low]="!tempIsChild()"
+            [class.text-light-on-surface]="!tempIsChild()"
+          >
+            Bambino
+          </button>
+        </div>
+      </div>
+
+      <form
+        [formGroup]="detailForm"
+        (ngSubmit)="saveDetails()"
+        class="flex flex-col gap-4"
+      >
+        <label
+          class="flex items-center justify-between p-4 rounded-[16px] bg-light-surface-container-low border border-light-outline-variant cursor-pointer"
+        >
+          <div class="flex items-center gap-2">
+            <mat-icon
+              class="material-symbols-outlined text-light-tertiary text-[20px]"
+              aria-hidden="true"
+              >eco</mat-icon
+            >
+            <span class="font-title text-[16px] font-bold text-light-on-surface"
+              >Menù Vegetariano</span
+            >
+          </div>
+          <div class="inline-flex items-center gap-2">
+            <input
+              type="checkbox"
+              formControlName="vegetarian"
+              class="w-5 h-5 rounded-md border-light-outline text-light-tertiary accent-light-tertiary cursor-pointer"
+            />
+            <span class="font-label text-[12px] font-bold text-light-on-surface-variant"
+              >Sì</span
+            >
+          </div>
+        </label>
+
+        <div class="flex flex-col gap-2">
+          <span class="font-title text-[16px] font-bold text-light-on-surface"
+            >Intolleranze alimentari</span
+          >
+          <div class="grid grid-cols-2 gap-2">
+            @for (item of standardIntolerances; track item) {
+              <label
+                class="inline-flex items-center gap-2.5 p-2.5 min-h-[44px] rounded-[14px] bg-light-surface-container-low border border-light-outline-variant cursor-pointer"
+              >
+                <input
+                  type="checkbox"
+                  [checked]="isIntoleranceSelected(item)"
+                  (change)="toggleIntolerance(item, $event)"
+                  class="w-5 h-5 rounded-md border-light-outline text-light-primary accent-light-primary shrink-0 cursor-pointer"
+                />
+                <span class="font-body text-[14px] text-light-on-surface">{{
+                  item
+                }}</span>
+              </label>
+            }
+          </div>
+          <input
+            type="text"
+            formControlName="otherIntolerances"
+            placeholder="Altre intolleranze (es. crostacei, uovo...)"
+            class="w-full px-4 py-2.5 rounded-[14px] bg-light-surface-container-lowest border border-light-outline-variant font-body text-[14px] text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:border-light-primary focus:ring-2 focus:ring-light-primary/20"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label
+            for="opt-notes"
+            class="font-title text-[16px] font-bold text-light-on-surface"
+            >Spazio per comunicazioni</label
+          >
+          <textarea
+            id="opt-notes"
+            rows="2"
+            formControlName="notes"
+            [maxlength]="fieldLimits.notesMax"
+            placeholder="Es. Seggiolone necessario, arriviamo per il pranzo..."
+            class="w-full px-4 py-2.5 rounded-[14px] bg-light-surface-container-lowest border border-light-outline-variant font-body text-[14px] text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:border-light-primary focus:ring-2 focus:ring-light-primary/20"
+          ></textarea>
+        </div>
+
+        <button
+          type="submit"
+          class="w-full min-h-[48px] rounded-full bg-light-primary text-light-on-primary font-label text-[14px] font-bold hover:bg-light-primary-container transition-colors duration-150 cursor-pointer"
+        >
+          Salva preferenze
+        </button>
+
+        <button
+          type="button"
+          (click)="removeActiveParticipant()"
+          class="w-full min-h-[40px] rounded-full font-label text-[13px] font-bold transition-colors cursor-pointer"
+          [class.text-light-on-surface-variant]="confirmDeleteId() !== person.id"
+          [class.hover:text-light-error]="confirmDeleteId() !== person.id"
+          [class.bg-light-error-container]="confirmDeleteId() === person.id"
+          [class.text-light-on-error-container]="confirmDeleteId() === person.id"
+        >
+          {{
+            confirmDeleteId() === person.id
+              ? 'Tocca di nuovo per confermare la rimozione'
+              : 'Rimuovi partecipante'
+          }}
+        </button>
+      </form>
+    </div>
+  </div>
+}
+
+@if (addModalOpen()) {
+  <div
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="add-modal-title"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4"
+  >
+    <button
+      type="button"
+      aria-label="Annulla aggiunta"
+      (click)="closeAddModal()"
+      class="fixed inset-0 bg-light-on-surface/50 backdrop-blur-[1px] cursor-default"
+    ></button>
+
+    <form
+      (ngSubmit)="confirmAddParticipant()"
+      class="relative z-10 w-full max-w-sm rounded-[28px] bg-light-surface-container-lowest border border-light-outline-variant p-6 shadow-xl flex flex-col gap-4 animate-sheet-enter"
+    >
+      <h3
+        id="add-modal-title"
+        class="font-headline text-[22px] leading-[28px] font-bold text-light-on-surface"
+      >
+        {{
+          addParent()
+            ? 'Collegato a ' + addParent()!.name
+            : 'Nuovo Partecipante'
+        }}
+      </h3>
+      <input
+        type="text"
+        [formControl]="addNameControl"
+        [maxlength]="fieldLimits.participantNameMax"
+        placeholder="Nome e Cognome"
+        class="w-full px-4 py-3 rounded-[14px] bg-light-surface-container-lowest border border-light-outline-variant font-body text-[14px] text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:border-light-primary focus:ring-2 focus:ring-light-primary/20"
+      />
+      <div class="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          (click)="closeAddModal()"
+          class="min-h-[44px] rounded-full bg-light-surface-container text-light-on-surface font-label text-[14px] font-bold hover:bg-light-surface-container-high cursor-pointer"
+        >
+          Annulla
+        </button>
+        <button
+          type="submit"
+          [disabled]="!addNameControl.value.trim()"
+          class="min-h-[44px] rounded-full bg-light-primary text-light-on-primary font-label text-[14px] font-bold hover:bg-light-primary-container disabled:opacity-50 cursor-pointer"
+        >
+          Aggiungi
+        </button>
+      </div>
+    </form>
+  </div>
+}

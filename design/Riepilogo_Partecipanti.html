@@ -1,0 +1,345 @@
+<!DOCTYPE html><html lang="it"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Riepilogo Partecipanti — Prima Comunione</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="627fbd8c76226360===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#C89B3C',
+        'success': '#2E6F40',
+        'on-success': '#FFFFFF',
+        'light-primary': '#983224',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#B84A39',
+        'light-on-primary-container': '#FFEDEA',
+        'light-secondary': '#7B5900',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FCCA66',
+        'light-on-secondary-container': '#412D00',
+        'light-tertiary': '#005F5E',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#007A79',
+        'light-on-tertiary-container': '#ABFFFD',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FEF9F3',
+        'light-on-background': '#1D1B18',
+        'light-surface': '#FEF9F3',
+        'light-surface-dim': '#DED9D4',
+        'light-surface-bright': '#FEF9F3',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F8F3ED',
+        'light-surface-container': '#F2EDE7',
+        'light-surface-container-high': '#ECE7E2',
+        'light-surface-container-highest': '#E6E2DC',
+        'light-on-surface': '#1D1B18',
+        'light-surface-variant': '#FBDCD6',
+        'light-on-surface-variant': '#57423E',
+        'light-outline': '#8A716D',
+        'light-outline-variant': '#DEC0BB',
+        'light-inverse-surface': '#32302C',
+        'light-inverse-on-surface': '#F5F0EA',
+        'light-inverse-primary': '#FFB4A7',
+        'dark-primary': '#FFB4A7',
+        'dark-on-primary': '#640C04',
+        'dark-primary-container': '#B84A39',
+        'dark-on-primary-container': '#FFEDEA',
+        'dark-secondary': '#F0BF5C',
+        'dark-on-secondary': '#412D00',
+        'dark-secondary-container': '#8A6400',
+        'dark-on-secondary-container': '#FFE9C6',
+        'dark-tertiary': '#7AD5D4',
+        'dark-on-tertiary': '#003736',
+        'dark-tertiary-container': '#007A79',
+        'dark-on-tertiary-container': '#ABFFFD',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#141310',
+        'dark-on-background': '#E6E2DC',
+        'dark-surface': '#141310',
+        'dark-surface-dim': '#141310',
+        'dark-surface-bright': '#3B3935',
+        'dark-surface-container-lowest': '#0F0E0B',
+        'dark-surface-container-low': '#1D1B18',
+        'dark-surface-container': '#211F1C',
+        'dark-surface-container-high': '#2B2A26',
+        'dark-surface-container-highest': '#363531',
+        'dark-on-surface': '#E6E2DC',
+        'dark-surface-variant': '#57423E',
+        'dark-on-surface-variant': '#DEC0BB',
+        'dark-outline': '#A58B86',
+        'dark-outline-variant': '#57423E',
+        'dark-inverse-surface': '#E6E2DC',
+        'dark-inverse-on-surface': '#32302C',
+        'dark-inverse-primary': '#A43B2C',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Gentium Book Plus"', 'sans-serif'],
+        'headline': ['"Gentium Book Plus"', 'sans-serif'],
+        'title': ['"Lato"', 'sans-serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '700' }],
+        'mono-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '260ms',
+        'surface-exit': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Gentium+Book+Plus:wght@700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface antialiased">
+  <div class="relative min-h-screen w-full max-w-md mx-auto bg-light-surface overflow-x-hidden flex flex-col">
+    <!-- Painterly watercolor ceremony background -->
+    <div class="pointer-events-none fixed inset-0 max-w-md mx-auto z-0 opacity-25">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrDw0dDtf4nnDwKvmEWBi6N-YEKEsyeG_yW7HsGTxWJQY4LG8NvrWL5EHDtRqCqzLVRXnKImNHfxa1aDCZWujbn5hgpeyK-f590TWnjJAz-frYte1VdsvDYxXrkOvf_uaCSjAnstrpybC-4QdUbqTgKILhORiiZsPV6MJftKea9KxpGsecxrH0TvtS6eXyZlr4Mb3RPD0ypMRW7eCMcSnf1GzaC7Nj5m5SC1BR_JdtOr46sSfKgO_uAU" alt class="w-full h-full object-cover" data-stitch-original-src="c1c5959123256bd4===../../images/bg_watercolor.jpg">
+    </div>
+
+    <!-- Contextual Header -->
+    <header class="relative z-10 px-page-margin pt-gutter-lg pb-gutter-md flex items-center justify-between gap-gutter-sm border-b border-light-outline-variant bg-light-surface-container-lowest">
+      <a href="../home/HomePrimaComunione.html" aria-label="Torna alla Home" class="inline-flex items-center gap-gutter-xs px-gutter-md py-2 rounded-full bg-light-surface-container text-light-on-surface hover:bg-light-surface-container-high transition-colors duration-state-change ease-state-change">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+        <span class="font-label text-label-lg" data-design-text-token="label-lg">Home</span>
+      </a>
+      <span class="font-label text-label-sm text-light-primary" data-design-text-token="label-sm">Prima Comunione</span>
+    </header>
+
+    <main class="relative z-10 flex-1 px-page-margin py-gutter-lg flex flex-col gap-gutter-lg pb-section">
+      <section class="flex flex-col gap-gutter-xs">
+        <h1 class="font-headline text-headline-lg-mobile text-light-on-surface" data-design-text-token="headline-lg-mobile">Riepilogo</h1>
+        <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+          Tocca una card per visualizzare l&#39;elenco preciso dei partecipanti di quel gruppo.
+        </p>
+      </section>
+
+      <!-- 5 Summary Cards Grid -->
+      <section class="grid grid-cols-2 gap-gutter-md">
+        <!-- 1. Totale Partecipanti (Full Width) -->
+        <button type="button" data-group="totale" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="summary-card col-span-2 rounded-lg bg-light-surface-container-lowest border-2 border-light-primary p-gutter-md shadow-sm flex items-center justify-between gap-gutter-md text-left transition-colors duration-state-change">
+          <div class="flex items-center gap-gutter-md">
+            <div class="w-12 h-12 rounded-full bg-light-surface-variant flex items-center justify-center text-light-primary shrink-0">
+              <span class="material-symbols-outlined text-headline-md" aria-hidden="true">groups</span>
+            </div>
+            <div>
+              <h2 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Totale Partecipanti</h2>
+              <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Tutti i confermati</p>
+            </div>
+          </div>
+          <span class="font-mono text-headline-md text-light-primary tabular-nums" data-design-text-token="mono-md">18</span>
+        </button>
+
+        <!-- 2. Adulti -->
+        <button type="button" data-group="adulti" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="summary-card rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md shadow-sm flex flex-col gap-gutter-sm text-left transition-colors duration-state-change">
+          <div class="flex items-center justify-between w-full">
+            <div class="w-10 h-10 rounded-full bg-light-surface-container flex items-center justify-center text-light-primary">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">person</span>
+            </div>
+            <span class="font-mono text-headline-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">12</span>
+          </div>
+          <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Adulti</span>
+        </button>
+
+        <!-- 3. Bambini -->
+        <button type="button" data-group="bambini" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="summary-card rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md shadow-sm flex flex-col gap-gutter-sm text-left transition-colors duration-state-change">
+          <div class="flex items-center justify-between w-full">
+            <div class="w-10 h-10 rounded-full bg-light-secondary-container flex items-center justify-center text-light-on-secondary-container">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">child_care</span>
+            </div>
+            <span class="font-mono text-headline-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">6</span>
+          </div>
+          <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Bambini</span>
+        </button>
+
+        <!-- 4. Vegetariani -->
+        <button type="button" data-group="vegetariani" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="summary-card rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md shadow-sm flex flex-col gap-gutter-sm text-left transition-colors duration-state-change">
+          <div class="flex items-center justify-between w-full">
+            <div class="w-10 h-10 rounded-full bg-light-tertiary text-light-on-tertiary flex items-center justify-center">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">eco</span>
+            </div>
+            <span class="font-mono text-headline-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">4</span>
+          </div>
+          <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Vegetariani</span>
+        </button>
+
+        <!-- 5. Intolleranti -->
+        <button type="button" data-group="intolleranti" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="summary-card rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md shadow-sm flex flex-col gap-gutter-sm text-left transition-colors duration-state-change">
+          <div class="flex items-center justify-between w-full">
+            <div class="w-10 h-10 rounded-full bg-light-error-container text-light-on-error-container flex items-center justify-center">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">medical_information</span>
+            </div>
+            <span class="font-mono text-headline-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">5</span>
+          </div>
+          <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Intolleranti</span>
+        </button>
+      </section>
+
+      <!-- Filtered List of Names -->
+      <section class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md shadow-sm flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between border-b border-light-outline-variant pb-gutter-sm">
+          <h3 id="list-heading" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Elenco: Totale Partecipanti</h3>
+          <span id="list-count" class="font-label text-label-sm text-light-primary" data-design-text-token="label-sm">18 nomi</span>
+        </div>
+
+        <ul id="group-list" class="flex flex-col gap-gutter-sm">
+          <!-- Populated dynamically -->
+        </ul>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const participants = [
+        { name: 'Marco Conti', family: 'Conti & Rinaldi', isChild: false, veg: false, intol: '' },
+        { name: 'Sofia Rinaldi', family: 'Conti & Rinaldi', isChild: false, veg: true, intol: 'Lattosio' },
+        { name: 'Giulia Conti', family: 'Conti & Rinaldi', isChild: true, veg: false, intol: '' },
+        { name: 'Matteo Conti', family: 'Conti & Rinaldi', isChild: true, veg: false, intol: 'Paprika' },
+        { name: 'Luca Moretti', family: 'Moretti & Ferri', isChild: false, veg: false, intol: 'Paprika' },
+        { name: 'Elena Ferri', family: 'Moretti & Ferri', isChild: false, veg: true, intol: 'Glutine' },
+        { name: 'Tommaso Moretti', family: 'Moretti & Ferri', isChild: true, veg: false, intol: '' },
+        { name: 'Davide Lombardi', family: 'Lombardi & Greco', isChild: false, veg: false, intol: '' },
+        { name: 'Chiara Greco', family: 'Lombardi & Greco', isChild: false, veg: true, intol: '' },
+        { name: 'Emma Lombardi', family: 'Lombardi & Greco', isChild: true, veg: false, intol: '' },
+        { name: 'Lorenzo Lombardi', family: 'Lombardi & Greco', isChild: true, veg: false, intol: 'Frutta a guscio' },
+        { name: 'Nonna Teresa Greco', family: 'Lombardi & Greco', isChild: false, veg: false, intol: '' },
+        { name: 'Roberto De Luca', family: 'De Luca & Martini', isChild: false, veg: false, intol: '' },
+        { name: 'Laura Martini', family: 'De Luca & Martini', isChild: false, veg: false, intol: '' },
+        { name: 'Alice De Luca', family: 'De Luca & Martini', isChild: true, veg: false, intol: '' },
+        { name: 'Zio Franco Martini', family: 'De Luca & Martini', isChild: false, veg: true, intol: '' },
+        { name: 'Andrea Ricci', family: 'Ricci & Fontana', isChild: false, veg: false, intol: '' },
+        { name: 'Valentina Fontana', family: 'Ricci & Fontana', isChild: false, veg: false, intol: '' }
+      ];
+
+      const titles = {
+        totale: 'Totale Partecipanti',
+        adulti: 'Adulti',
+        bambini: 'Bambini',
+        vegetariani: 'Vegetariani',
+        intolleranti: 'Intolleranti'
+      };
+
+      const cards = document.querySelectorAll('.summary-card');
+      const listHeading = document.getElementById('list-heading');
+      const listCount = document.getElementById('list-count');
+      const listEl = document.getElementById('group-list');
+
+      function renderList(group) {
+        const filtered = participants.filter(function (p) {
+          if (group === 'adulti') return !p.isChild;
+          if (group === 'bambini') return p.isChild;
+          if (group === 'vegetariani') return p.veg;
+          if (group === 'intolleranti') return !!p.intol;
+          return true;
+        });
+
+        listHeading.textContent = 'Elenco: ' + titles[group];
+        listCount.textContent = filtered.length + ' nomi';
+        listEl.innerHTML = '';
+
+        filtered.forEach(function (p) {
+          const li = document.createElement('li');
+          li.className = 'p-gutter-sm rounded-md bg-light-surface-container-low border border-light-outline-variant flex items-center justify-between gap-gutter-sm';
+
+          const info = document.createElement('div');
+          info.className = 'flex flex-col min-w-0';
+          info.innerHTML = '<span class="font-title text-title-md text-light-on-surface truncate">' + p.name + '</span>' +
+                           '<span class="font-body text-body-md text-light-on-surface-variant truncate">' + p.family + '</span>';
+
+          const tag = document.createElement('span');
+          if (p.intol) {
+            tag.className = 'px-gutter-sm py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm shrink-0';
+            tag.textContent = 'No ' + p.intol;
+          } else if (p.veg) {
+            tag.className = 'px-gutter-sm py-0.5 rounded-full bg-light-tertiary text-light-on-tertiary font-label text-label-sm shrink-0';
+            tag.textContent = 'Vegetariano';
+          } else {
+            tag.className = 'px-gutter-sm py-0.5 rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-sm shrink-0';
+            tag.textContent = p.isChild ? 'Bambino' : 'Adulto';
+          }
+
+          li.appendChild(info);
+          li.appendChild(tag);
+          listEl.appendChild(li);
+        });
+      }
+
+      cards.forEach(function (card) {
+        card.addEventListener('click', function () {
+          cards.forEach(function (c) {
+            c.classList.remove('border-2', 'border-light-primary');
+            c.classList.add('border', 'border-light-outline-variant');
+          });
+          card.classList.remove('border', 'border-light-outline-variant');
+          card.classList.add('border-2', 'border-light-primary');
+          renderList(card.getAttribute('data-group'));
+        });
+      });
+
+      renderList('totale');
+    })();
+  </script>
+
+
+</body></html>

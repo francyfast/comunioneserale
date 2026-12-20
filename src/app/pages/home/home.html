@@ -1,0 +1,295 @@
+<div
+  class="w-full max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 md:px-8 pb-12 flex flex-col min-h-screen animate-surface-enter"
+>
+  <header class="pt-6 pb-3 flex items-center justify-between gap-3">
+    <div
+      class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant shadow-sm shrink-0"
+    >
+      <mat-icon
+        class="material-symbols-outlined text-light-primary text-[16px]"
+        aria-hidden="true"
+        >celebration</mat-icon
+      >
+      <span
+        class="font-label text-[12px] font-bold tracking-[0.3px] text-light-on-surface whitespace-nowrap"
+      >
+        17 Maggio · Ore 10:30
+      </span>
+    </div>
+
+    <a
+      routerLink="/riepilogo"
+      class="inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] rounded-full bg-light-primary text-light-on-primary shadow-sm hover:bg-light-primary-container transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+    >
+      <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true"
+        >assignment</mat-icon
+      >
+      <span class="font-label text-[14px] font-bold tracking-[0.2px]"
+        >Riepilogo</span
+      >
+    </a>
+  </header>
+
+  <main class="flex-1 flex flex-col gap-6 lg:gap-10 pt-2">
+    <section
+      class="flex flex-col lg:grid lg:grid-cols-12 lg:gap-10 items-center text-center lg:text-left gap-5"
+    >
+      <div class="flex flex-col items-center lg:items-start gap-3 lg:col-span-6">
+        <h1
+          class="font-display text-[32px] leading-[38px] lg:text-[44px] lg:leading-[50px] tracking-[-0.25px] lg:tracking-[-0.5px] font-bold text-light-on-surface text-balance"
+        >
+          Prima Comunione
+        </h1>
+        <p
+          class="font-body text-[14px] leading-[20px] lg:text-[16px] lg:leading-[24px] text-light-on-surface-variant text-pretty max-w-xs lg:max-w-md"
+        >
+          Scegli il tuo nucleo familiare tra le foto qui sotto per confermare la
+          presenza e indicarci eventuali preferenze.
+        </p>
+
+        <div class="hidden lg:block w-full max-w-md pt-2">
+          <label for="family-search-desktop" class="sr-only"
+            >Cerca il tuo nucleo familiare</label
+          >
+          <div class="relative flex items-center">
+            <mat-icon
+              class="material-symbols-outlined text-light-on-surface-variant text-[18px] absolute left-4 pointer-events-none"
+              aria-hidden="true"
+              >search</mat-icon
+            >
+            <input
+              id="family-search-desktop"
+              type="search"
+              [formControl]="searchControl"
+              placeholder="Cerca per cognome (es. Conti, Moretti...)"
+              class="w-full pl-11 pr-10 py-3 rounded-full bg-light-surface-container-lowest border border-light-outline-variant font-body text-[14px] text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 shadow-sm"
+            />
+            @if (searchQuery()) {
+              <button
+                type="button"
+                (click)="clearSearch()"
+                aria-label="Cancella ricerca"
+                class="absolute right-2 w-8 h-8 rounded-full flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container"
+              >
+                <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true">close</mat-icon>
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="w-full lg:col-span-6">
+        <div
+          class="w-full rounded-[24px] overflow-hidden border-2 border-light-surface-container-lowest shadow-md bg-light-surface-container-lowest p-1.5"
+        >
+          <div
+            class="w-full h-44 md:h-60 lg:h-72 rounded-[18px] overflow-hidden bg-light-surface-container flex items-center justify-center"
+          >
+            @if (!heroImageFailed()) {
+              <img
+                [src]="heroImageUrl"
+                alt="Due bambini sorridenti per la Prima Comunione"
+                referrerpolicy="no-referrer"
+                (error)="heroImageFailed.set(true)"
+                class="w-full h-full object-cover"
+              />
+            } @else {
+              <div
+                class="flex flex-col items-center gap-2 text-light-on-surface-variant p-6"
+              >
+                <mat-icon
+                  class="material-symbols-outlined text-[40px] text-light-primary"
+                  aria-hidden="true"
+                  >celebration</mat-icon
+                >
+                <span class="font-headline text-[18px] font-bold"
+                  >Prima Comunione</span
+                >
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="lg:hidden flex flex-col gap-2">
+      <label for="family-search" class="sr-only"
+        >Cerca il tuo nucleo familiare</label
+      >
+      <div class="relative flex items-center">
+        <mat-icon
+          class="material-symbols-outlined text-light-on-surface-variant text-[18px] absolute left-4 pointer-events-none"
+          aria-hidden="true"
+          >search</mat-icon
+        >
+        <input
+          id="family-search"
+          type="search"
+          [formControl]="searchControl"
+          placeholder="Cerca per cognome (es. Conti, Moretti...)"
+          class="w-full pl-11 pr-10 py-3 rounded-full bg-light-surface-container-lowest border border-light-outline-variant font-body text-[14px] text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 shadow-sm"
+        />
+        @if (searchQuery()) {
+          <button
+            type="button"
+            (click)="clearSearch()"
+            aria-label="Cancella ricerca"
+            class="absolute right-2 w-8 h-8 rounded-full flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container"
+          >
+            <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true">close</mat-icon>
+          </button>
+        }
+      </div>
+    </section>
+
+    <section
+      class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-light-surface-container-low/90 border border-light-outline-variant/70 text-[13px]"
+    >
+      @if (!store.isSignedIn()) {
+        <span class="text-light-on-surface-variant">
+          Accedi con Google per salvare e sincronizzare le conferme.
+        </span>
+        <button
+          type="button"
+          (click)="store.signInWithGoogle()"
+          [disabled]="store.isSigningIn()"
+          class="inline-flex items-center gap-1.5 px-3.5 min-h-[36px] rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-bold hover:border-light-primary transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60"
+        >
+          <mat-icon
+            class="material-symbols-outlined text-[16px] text-light-primary"
+            aria-hidden="true"
+            >cloud_upload</mat-icon
+          >
+          <span>{{ store.isSigningIn() ? 'Accesso...' : 'Accedi' }}</span>
+        </button>
+      } @else if (!store.cloudHasData() && !store.isLoadingCloud()) {
+        <span class="text-light-on-surface-variant">
+          Account collegato: salvare l'elenco iniziale nel cloud?
+        </span>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            (click)="store.seedWorkspaceToCloud()"
+            [disabled]="store.isSeedingCloud()"
+            class="inline-flex items-center gap-1.5 px-3.5 min-h-[36px] rounded-full bg-light-tertiary text-light-on-tertiary font-bold hover:bg-light-tertiary-container transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60"
+          >
+            <mat-icon class="material-symbols-outlined text-[16px]" aria-hidden="true"
+              >cloud_upload</mat-icon
+            >
+            <span>{{
+              store.isSeedingCloud() ? 'Salvataggio...' : 'Salva nel cloud'
+            }}</span>
+          </button>
+          <button
+            type="button"
+            (click)="store.signOut()"
+            class="text-light-on-surface-variant hover:text-light-on-surface font-bold px-2 min-h-[36px] cursor-pointer"
+          >
+            Esci
+          </button>
+        </div>
+      } @else {
+        <span class="inline-flex items-center gap-1.5 text-light-tertiary font-bold">
+          <mat-icon class="material-symbols-outlined text-[16px]" aria-hidden="true"
+            >cloud_done</mat-icon
+          >
+          <span class="truncate max-w-[210px] sm:max-w-xs">{{
+            store.currentUser()?.email || 'Sincronizzato'
+          }}</span>
+        </span>
+        <button
+          type="button"
+          (click)="store.signOut()"
+          class="text-light-on-surface-variant hover:text-light-on-surface font-bold px-2 min-h-[36px] cursor-pointer whitespace-nowrap"
+        >
+          Esci
+        </button>
+      }
+    </section>
+
+    <section class="flex flex-col gap-5">
+      <div class="flex items-baseline justify-between gap-2">
+        <h2
+          class="font-headline text-[22px] leading-[28px] lg:text-[26px] font-bold text-light-on-surface"
+        >
+          I Nuclei Familiari
+        </h2>
+        <span class="font-label text-[12px] font-bold text-light-on-surface-variant"
+          >Tocca una foto</span
+        >
+      </div>
+
+      @if (filteredFamilies().length > 0) {
+        <div
+          class="grid grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-6 md:gap-6 lg:gap-x-8 lg:gap-y-10 items-start pb-6"
+        >
+          @for (family of filteredFamilies(); track family.id) {
+            <a
+              [routerLink]="['/nucleo', family.id]"
+              class="group rounded-[20px] bg-light-surface-container-lowest border border-light-outline-variant p-2 shadow-md hover:border-light-primary hover:shadow-lg transition-transform duration-150 ease-out flex flex-col gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+              [class]="tiltClass(family) + ' ' + staggerClass(family)"
+            >
+              <div
+                class="w-full h-28 md:h-40 lg:h-44 rounded-[14px] overflow-hidden bg-light-surface-container flex items-center justify-center"
+              >
+                @if (!failedPhotos()[family.id]) {
+                  <img
+                    [src]="family.photoUrl"
+                    [alt]="'Famiglia ' + family.title"
+                    referrerpolicy="no-referrer"
+                    (error)="markPhotoFailed(family.id)"
+                    class="w-full h-full object-cover"
+                  />
+                } @else {
+                  <mat-icon
+                    class="material-symbols-outlined text-[32px] text-light-on-surface-variant"
+                    aria-hidden="true"
+                    >groups</mat-icon
+                  >
+                }
+              </div>
+              <div class="flex flex-col gap-1 px-1 pb-1">
+                <h3
+                  class="font-headline text-[16px] leading-[21px] lg:text-[18px] font-bold text-light-on-surface"
+                >
+                  {{ family.title }}
+                </h3>
+                <div class="flex items-center justify-between gap-1">
+                  <span
+                    class="font-label text-[12px] font-bold tabular-nums"
+                    [class.text-light-tertiary]="family.confirmedCount > 0"
+                    [class.text-light-on-surface-variant]="
+                      family.confirmedCount === 0
+                    "
+                  >
+                    {{ statusLabel(family) }}
+                  </span>
+                  <mat-icon
+                    class="material-symbols-outlined text-light-primary text-[16px] transition-transform duration-150 group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                    >arrow_forward</mat-icon
+                  >
+                </div>
+              </div>
+            </a>
+          }
+        </div>
+      } @else {
+        <div
+          class="rounded-[20px] bg-light-surface-container-lowest/90 border border-light-outline-variant p-8 text-center flex flex-col items-center gap-3"
+        >
+          <p class="font-body text-[14px] text-light-on-surface-variant">
+            Nessun nucleo trovato con questo nome.
+          </p>
+          <button
+            type="button"
+            (click)="clearSearch()"
+            class="px-4 min-h-[40px] rounded-full bg-light-surface-container text-light-on-surface font-label text-[13px] font-bold hover:bg-light-surface-container-high cursor-pointer"
+          >
+            Mostra tutti
+          </button>
+        </div>
+      }
+    </section>
+  </main>
+</div>

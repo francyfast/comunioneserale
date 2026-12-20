@@ -1,0 +1,137 @@
+@import "tailwindcss";
+
+@theme {
+  --color-accent: #C89B3C;
+  --color-success: #2E6F40;
+  --color-on-success: #FFFFFF;
+
+  --color-light-primary: #983224;
+  --color-light-on-primary: #FFFFFF;
+  --color-light-primary-container: #B84A39;
+  --color-light-on-primary-container: #FFEDEA;
+  --color-light-secondary: #7B5900;
+  --color-light-on-secondary: #FFFFFF;
+  --color-light-secondary-container: #FCCA66;
+  --color-light-on-secondary-container: #412D00;
+  --color-light-tertiary: #005F5E;
+  --color-light-on-tertiary: #FFFFFF;
+  --color-light-tertiary-container: #007A79;
+  --color-light-on-tertiary-container: #ABFFFD;
+  --color-light-error: #BA1A1A;
+  --color-light-on-error: #FFFFFF;
+  --color-light-error-container: #FFDAD6;
+  --color-light-on-error-container: #93000A;
+  --color-light-background: #FEF9F3;
+  --color-light-on-background: #1D1B18;
+  --color-light-surface: #FEF9F3;
+  --color-light-surface-dim: #DED9D4;
+  --color-light-surface-bright: #FEF9F3;
+  --color-light-surface-container-lowest: #FFFFFF;
+  --color-light-surface-container-low: #F8F3ED;
+  --color-light-surface-container: #F2EDE7;
+  --color-light-surface-container-high: #ECE7E2;
+  --color-light-surface-container-highest: #E6E2DC;
+  --color-light-on-surface: #1D1B18;
+  --color-light-surface-variant: #FBDCD6;
+  --color-light-on-surface-variant: #57423E;
+  --color-light-outline: #8A716D;
+  --color-light-outline-variant: #DEC0BB;
+  --color-light-inverse-surface: #32302C;
+  --color-light-inverse-on-surface: #F5F0EA;
+  --color-light-inverse-primary: #FFB4A7;
+
+  --font-display: "Gentium Book Plus", Georgia, serif;
+  --font-headline: "Gentium Book Plus", Georgia, serif;
+  --font-title: "Lato", system-ui, sans-serif;
+  --font-body: "Lato", system-ui, sans-serif;
+  --font-label: "Lato", system-ui, sans-serif;
+  --font-mono: "Spline Sans Mono", ui-monospace, monospace;
+
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+  --spacing-section: 40px;
+  --spacing-page-margin: 16px;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-light-surface);
+    color: var(--color-light-on-surface);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--color-light-surface);
+    color: var(--color-light-on-surface);
+  }
+}
+
+.material-symbols-outlined {
+  font-family: "Material Symbols Outlined" !important;
+  font-weight: normal;
+  font-style: normal;
+  font-size: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-feature-settings: "liga";
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  vertical-align: middle;
+}
+
+@keyframes surfaceEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sheetEnter {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-surface-enter {
+  animation: surfaceEnter 260ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.animate-sheet-enter {
+  animation: sheetEnter 240ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-surface-enter,
+  .animate-sheet-enter {
+    animation: none;
+  }
+}

@@ -1,0 +1,42 @@
+<div
+  class="relative min-h-screen w-full bg-light-surface text-light-on-surface overflow-x-hidden flex flex-col"
+>
+  <div class="pointer-events-none fixed inset-0 z-0 opacity-30">
+    <img
+      [src]="watercolorBgUrl"
+      alt=""
+      aria-hidden="true"
+      referrerpolicy="no-referrer"
+      class="w-full h-full object-cover"
+    />
+  </div>
+
+  <div class="relative z-10 flex-1 flex flex-col">
+    <router-outlet />
+  </div>
+
+  @if (store.toast(); as message) {
+    <div
+      role="status"
+      aria-live="polite"
+      class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-full shadow-lg flex items-center gap-2 text-sm font-bold whitespace-nowrap animate-surface-enter"
+      [class.bg-light-tertiary]="message.tone === 'success'"
+      [class.text-light-on-tertiary]="message.tone === 'success'"
+      [class.bg-light-error]="message.tone === 'error'"
+      [class.text-light-on-error]="message.tone === 'error'"
+      [class.bg-light-inverse-surface]="message.tone === 'info'"
+      [class.text-light-inverse-on-surface]="message.tone === 'info'"
+    >
+      <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true">
+        @if (message.tone === 'success') {
+          check_circle
+        } @else if (message.tone === 'error') {
+          error
+        } @else {
+          info
+        }
+      </mat-icon>
+      <span>{{ message.text }}</span>
+    </div>
+  }
+</div>

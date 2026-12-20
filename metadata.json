@@ -1,0 +1,6 @@
+{
+  "name": "Prima Comunione",
+  "description": "Gestione conferme di partecipazione, nuclei familiari, preferenze alimentari e riepilogo invitati per la Prima Comunione.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

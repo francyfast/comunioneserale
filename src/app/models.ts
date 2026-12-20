@@ -1,0 +1,100 @@
+export type TiltPreset = '-rotate-2' | '-rotate-1' | 'rotate-1' | 'rotate-2';
+
+export type SummaryGroup =
+  | 'totale'
+  | 'adulti'
+  | 'bambini'
+  | 'vegetariani'
+  | 'intolleranti';
+
+export interface Family {
+  id: string;
+  title: string;
+  photoUrl: string;
+  searchKeywords: string;
+  sortOrder: number;
+  tilt: TiltPreset;
+  staggered: boolean;
+  ownerId?: string;
+}
+
+export interface Participant {
+  id: string;
+  familyId: string;
+  parentId: string;
+  name: string;
+  attending: boolean;
+  isChild: boolean;
+  vegetarian: boolean;
+  intolerances: string[];
+  notes: string;
+  sortOrder: number;
+  ownerId?: string;
+}
+
+export interface ParticipantNode extends Participant {
+  children: Participant[];
+}
+
+export interface FamilyWithStats extends Family {
+  participants: Participant[];
+  confirmedCount: number;
+  totalCount: number;
+}
+
+export interface ParticipantDetailsUpdate {
+  isChild: boolean;
+  vegetarian: boolean;
+  intolerances: string[];
+  notes: string;
+}
+
+export enum OperationType {
+  CREATE = 'create',
+  UPDATE = 'update',
+  DELETE = 'delete',
+  LIST = 'list',
+  GET = 'get',
+  WRITE = 'write',
+}
+
+export interface FirestoreErrorInfo {
+  error: string;
+  operationType: OperationType;
+  path: string | null;
+  authInfo: {
+    userId?: string | null;
+    email?: string | null;
+    emailVerified?: boolean | null;
+    isAnonymous?: boolean | null;
+    tenantId?: string | null;
+    providerInfo?: {
+      providerId?: string | null;
+      email?: string | null;
+    }[];
+  };
+}
+
+export const FIELD_LIMITS = {
+  familyTitleMax: 100,
+  photoUrlMax: 1000,
+  searchKeywordsMax: 300,
+  participantNameMax: 120,
+  intolerancesMaxItems: 15,
+  intoleranceItemMax: 60,
+  notesMax: 500,
+  idMax: 64,
+} as const;
+
+export const STANDARD_INTOLERANCES = [
+  'Lattosio',
+  'Paprika',
+  'Glutine',
+  'Frutta a guscio',
+] as const;
+
+export const WATERCOLOR_BG_URL =
+  'https://lh3.googleusercontent.com/aida/ALJJyrDw0dDtf4nnDwKvmEWBi6N-YEKEsyeG_yW7HsGTxWJQY4LG8NvrWL5EHDtRqCqzLVRXnKImNHfxa1aDCZWujbn5hgpeyK-f590TWnjJAz-frYte1VdsvDYxXrkOvf_uaCSjAnstrpybC-4QdUbqTgKILhORiiZsPV6MJftKea9KxpGsecxrH0TvtS6eXyZlr4Mb3RPD0ypMRW7eCMcSnf1GzaC7Nj5m5SC1BR_JdtOr46sSfKgO_uAU';
+
+export const HERO_CHILDREN_URL =
+  'https://lh3.googleusercontent.com/aida/ALJJyrAQ1Jr_bWL7jhJN2XK7mqOS5SKUn_hFes0CYU-9qufhoYDJyNEFhMbjtVKB-lat9auqlxtt7hBFhrv7fctxOlrmOMa6LeWCL9yoj2IwXgp8458oSqnWi6uMRgrnYO8Bgc7B_NPnmpJ7kFqtErbzqG0QurGzAI_7Rv_P6EK8Uf_1Q3sA5TiAdJJidmVi9BQfV8F9OCMev3R_NdPrAkjHw8TefqoLFb_rNRBFpy6dgrY4xgGQDQ94wew';
