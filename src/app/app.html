@@ -60,7 +60,7 @@
 
         @if (store.isAdmin()) {
           <p class="font-body text-[14px] leading-[20px] text-light-on-surface-variant">
-            Modalità Admin attiva. Al momento puoi rimuovere i partecipanti dalle schede famiglia; eventuali funzioni aggiuntive saranno definite in seguito.
+            Modalità Admin attiva. Ora puoi aggiungere o modificare famiglie (nome e foto), cambiare nomi e foto dei partecipanti e rimuovere nominativi.
           </p>
           <div class="grid grid-cols-2 gap-2">
             <button
@@ -79,7 +79,11 @@
             </button>
           </div>
         } @else {
-          <form (ngSubmit)="submitAdminPassword()" class="flex flex-col gap-3">
+          <form
+            [formGroup]="adminForm"
+            (ngSubmit)="submitAdminPassword()"
+            class="flex flex-col gap-3"
+          >
             <p class="font-body text-[14px] leading-[20px] text-light-on-surface-variant">
               Inserisci la password per attivare la modalità Admin.
             </p>
@@ -88,7 +92,7 @@
               <input
                 id="admin-password-input"
                 type="password"
-                [formControl]="adminPasswordControl"
+                formControlName="password"
                 autocomplete="off"
                 placeholder="Password Admin"
                 class="w-full px-4 py-3 rounded-[14px] bg-light-surface-container-lowest border border-light-outline-variant font-body text-[14px] text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:border-light-primary focus:ring-2 focus:ring-light-primary/20"

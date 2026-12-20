@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterOutlet } from '@angular/router';
 import { ComunioneStore } from './comunione-store';
@@ -17,8 +17,8 @@ import { WATERCOLOR_BG_URL } from './models';
 export class App {
   protected readonly store = inject(ComunioneStore);
   protected readonly watercolorBgUrl = WATERCOLOR_BG_URL;
-  protected readonly adminPasswordControl = new FormControl('', {
-    nonNullable: true,
+  protected readonly adminForm = new FormGroup({
+    password: new FormControl('', { nonNullable: true }),
   });
 
   protected onEscape(): void {
@@ -28,19 +28,19 @@ export class App {
   }
 
   protected closeAdminModal(): void {
-    this.adminPasswordControl.setValue('');
+    this.adminForm.reset({ password: '' });
     this.store.closeAdminModal();
   }
 
   protected submitAdminPassword(): void {
-    const ok = this.store.loginAdmin(this.adminPasswordControl.value);
+    const ok = this.store.loginAdmin(this.adminForm.controls.password.value);
     if (ok) {
-      this.adminPasswordControl.setValue('');
+      this.adminForm.reset({ password: '' });
     }
   }
 
   protected deactivateAdmin(): void {
-    this.adminPasswordControl.setValue('');
+    this.adminForm.reset({ password: '' });
     this.store.logoutAdmin();
   }
 }

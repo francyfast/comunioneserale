@@ -8,6 +8,7 @@ import {
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { ComunioneStore } from '../../comunione-store';
+import { getInitials } from '../../image-utils';
 import { SummaryGroup } from '../../models';
 
 const GROUP_TITLES: Record<SummaryGroup, string> = {
@@ -72,6 +73,16 @@ export class Summary {
     if (item.intolerances.length > 0) return 'intol';
     if (item.vegetarian) return 'veg';
     return 'default';
+  }
+
+  protected readonly failedAvatars = signal<Record<string, boolean>>({});
+
+  protected markAvatarFailed(participantId: string): void {
+    this.failedAvatars.update((prev) => ({ ...prev, [participantId]: true }));
+  }
+
+  protected initials(name: string): string {
+    return getInitials(name);
   }
 
   protected countLabel(count: number): string {

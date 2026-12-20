@@ -29,12 +29,18 @@ export interface Family {
   updatedBy?: string;
 }
 
+export interface FamilyUpdate {
+  title: string;
+  photoUrl: string;
+}
+
 export interface Participant {
   id: string;
   eventId?: string;
   familyId: string;
   parentId: string;
   name: string;
+  photoUrl?: string;
   attending: boolean;
   isChild: boolean;
   vegetarian: boolean;
@@ -56,6 +62,8 @@ export interface FamilyWithStats extends Family {
 }
 
 export interface ParticipantDetailsUpdate {
+  name?: string;
+  photoUrl?: string;
   isChild: boolean;
   vegetarian: boolean;
   intolerances: string[];
@@ -90,7 +98,9 @@ export interface FirestoreErrorInfo {
 
 export const FIELD_LIMITS = {
   familyTitleMax: 100,
-  photoUrlMax: 1000,
+  familyPhotoMax: 350000,
+  participantPhotoMax: 200000,
+  photoUrlMax: 350000,
   searchKeywordsMax: 300,
   participantNameMax: 120,
   intolerancesMaxItems: 15,

@@ -7,12 +7,19 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import {
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { ComunioneStore } from '../../comunione-store';
+import { compressImageFile } from '../../image-utils';
 import {
   EVENT_LOCATION,
+  FIELD_LIMITS,
   FamilyWithStats,
   HERO_CHILDREN_URL,
 } from '../../models';
@@ -22,6 +29,9 @@ import {
   imports: [RouterLink, ReactiveFormsModule, MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home.html',
+  host: {
+    '(document:keydown.escape)': 'onEscape()',
+  },
 })
 export class Home {
   protected readonly store = inject(ComunioneStore);
@@ -29,11 +39,31 @@ export class Home {
 
   protected readonly heroImageUrl = HERO_CHILDREN_URL;
   protected readonly location = EVENT_LOCATION;
+  protected readonly fieldLimits = FIELD_LIMITS;
   protected readonly heroImageFailed = signal(false);
   protected readonly failedPhotos = signal<Record<string, boolean>>({});
 
   protected readonly searchControl = new FormControl('', { nonNullable: true });
   protected readonly searchQuery = signal('');
+
+  // Admin modal for creating or editing a family (name + photo)
+  protected readonly familyModalOpen = signal(false);
+  protected readonly editingFamilyId = signal<string | null>(null);
+  protected readonly familyPhotoDraft = signal('');
+  protected readonly familyPhotoError = signal<string | null>(null);
+  protected readonly isProcessingPhoto = signal(false);
+  protected readonly isSavingFamily = signal(false);
+  protected readonly confirmDeleteFamily = signal(false);
+  protected readonly familyForm = new FormGroup({
+    title: new FormControl('', {
+      nonNullable: true,
+      validators: [
+        Validators.required,
+        Validators.maxLength(FIELD_LIMITS.familyTitleMax),
+      ],
+    }),
+    photoUrlInput: new FormControl('', { nonNullable: true }),
+  });
 
   protected readonly filteredFamilies = computed<FamilyWithStats[]>(() => {
     const query = this.searchQuery().trim().toLowerCase();
@@ -53,6 +83,12 @@ export class Home {
       .subscribe((value) => {
         this.searchQuery.set(value);
       });
+  }
+
+  protected onEscape(): void {
+    if (this.familyModalOpen()) {
+      this.closeFamilyModal();
+    }
   }
 
   protected markPhotoFailed(familyId: string): void {
@@ -79,5 +115,139 @@ export class Home {
     return family.sortOrder === 1
       ? 'mt-6 md:mt-0 lg:mt-6'
       : 'mt-4 md:mt-0 lg:mt-4';
+  }
+
+  protected openCreateFamilyModal(): void {
+    if (!this.store.isAdmin()) return;
+    this.editingFamilyId.set(null);
+    this.confirmDeleteFamily.set(false);
+    this.familyPhotoError.set(null);
+    this.familyPhotoDraft.set('');
+    this.familyForm.setValue({ title: '', photoUrlInput: '' });
+    this.familyModalOpen.set(true);
+  }
+
+  protected openEditFamilyModal(
+    family: FamilyWithStats,
+    event: Event,
+  ): void {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!this.store.isAdmin()) return;
+
+    this.editingFamilyId.set(family.id);
+    this.confirmDeleteFamily.set(false);
+    this.familyPhotoError.set(null);
+    this.familyPhotoDraft.set(family.photoUrl);
+    this.familyForm.setValue({
+      title: family.title,
+      photoUrlInput: family.photoUrl.startsWith('https://')
+        ? family.photoUrl
+        : '',
+    });
+    this.familyModalOpen.set(true);
+  }
+
+  protected closeFamilyModal(): void {
+    this.familyModalOpen.set(false);
+    this.editingFamilyId.set(null);
+    this.confirmDeleteFamily.set(false);
+    this.familyPhotoError.set(null);
+  }
+
+  protected async onFamilyPhotoSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+
+    this.isProcessingPhoto.set(true);
+    this.familyPhotoError.set(null);
+    try {
+      const dataUrl = await compressImageFile(file, {
+        maxWidth: 640,
+        maxHeight: 420,
+        quality: 0.74,
+        cropSquare: false,
+        maxChars: FIELD_LIMITS.familyPhotoMax - 5000,
+      });
+      this.familyPhotoDraft.set(dataUrl);
+      this.familyForm.controls.photoUrlInput.setValue('');
+    } catch (err) {
+      this.familyPhotoError.set(
+        err instanceof Error ? err.message : 'Errore nel caricamento foto.',
+      );
+    } finally {
+      this.isProcessingPhoto.set(false);
+    }
+  }
+
+  protected applyFamilyPhotoUrl(): void {
+    const url = this.familyForm.controls.photoUrlInput.value.trim();
+    if (!url) return;
+    if (!url.startsWith('https://')) {
+      this.familyPhotoError.set("L'URL deve iniziare con https://");
+      return;
+    }
+    this.familyPhotoError.set(null);
+    this.familyPhotoDraft.set(url);
+  }
+
+  protected clearFamilyPhoto(): void {
+    this.familyPhotoDraft.set('');
+    this.familyForm.controls.photoUrlInput.setValue('');
+    this.familyPhotoError.set(null);
+  }
+
+  protected async saveFamily(): Promise<void> {
+    if (!this.store.isAdmin() || this.isSavingFamily()) return;
+    const raw = this.familyForm.getRawValue();
+    const title = raw.title.trim();
+    if (!title) return;
+
+    const urlDraft = raw.photoUrlInput.trim();
+    const finalPhoto =
+      urlDraft && urlDraft.startsWith('https://')
+        ? urlDraft
+        : this.familyPhotoDraft();
+
+    this.isSavingFamily.set(true);
+    try {
+      const editingId = this.editingFamilyId();
+      const ok = editingId
+        ? await this.store.updateFamily(editingId, {
+            title,
+            photoUrl: finalPhoto,
+          })
+        : await this.store.addFamily(title, finalPhoto);
+
+      if (ok) {
+        if (editingId) {
+          this.failedPhotos.update((prev) => {
+            const next = { ...prev };
+            delete next[editingId];
+            return next;
+          });
+        }
+        this.closeFamilyModal();
+      }
+    } finally {
+      this.isSavingFamily.set(false);
+    }
+  }
+
+  protected async deleteEditingFamily(): Promise<void> {
+    const editingId = this.editingFamilyId();
+    if (!editingId || !this.store.isAdmin()) return;
+
+    if (!this.confirmDeleteFamily()) {
+      this.confirmDeleteFamily.set(true);
+      return;
+    }
+
+    const ok = await this.store.deleteFamily(editingId);
+    if (ok) {
+      this.closeFamilyModal();
+    }
   }
 }

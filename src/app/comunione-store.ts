@@ -30,12 +30,14 @@ import {
 import {
   FIELD_LIMITS,
   Family,
+  FamilyUpdate,
   FamilyWithStats,
   OperationType,
   Participant,
   ParticipantDetailsUpdate,
   ParticipantNode,
   SHARED_EVENT_ID,
+  TiltPreset,
 } from './models';
 import { SEED_FAMILIES, SEED_PARTICIPANTS } from './seed-data';
 
@@ -46,6 +48,12 @@ export interface ToastMessage {
 
 // Placeholder UI-only Admin password requested by the user (not real security).
 const ADMIN_UI_PASSWORD = 'caneegatto';
+const TILT_ROTATION: TiltPreset[] = [
+  '-rotate-2',
+  'rotate-2',
+  'rotate-1',
+  '-rotate-1',
+];
 
 @Injectable({ providedIn: 'root' })
 export class ComunioneStore {
@@ -216,6 +224,24 @@ export class ComunioneStore {
     }
   }
 
+  private extractErrorCode(error: unknown): string {
+    return typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code ?? '')
+      : '';
+  }
+
+  private logHandledError(
+    error: unknown,
+    operationType: OperationType,
+    path: string,
+  ): void {
+    try {
+      handleFirestoreError(error, operationType, path);
+    } catch {
+      // Logged cleanly by handleFirestoreError and surfaced via toast/signal.
+    }
+  }
+
   private async connectToCentralDatabase(): Promise<void> {
     this.stopCloudListeners();
     this.isLoadingCloud.set(true);
@@ -236,20 +262,13 @@ export class ComunioneStore {
       this.attachLiveListeners();
     } catch (error) {
       this.isLoadingCloud.set(false);
-      const code =
-        typeof error === 'object' && error !== null && 'code' in error
-          ? String((error as { code?: unknown }).code ?? '')
-          : '';
+      const code = this.extractErrorCode(error);
       this.cloudError.set(
         code === 'permission-denied'
           ? "Accesso negato dal database: pubblica le regole Firestore nella console del progetto 'primacomunioneserale' (database 'comunionedb')."
           : 'Impossibile connettersi al database online in questo momento.',
       );
-      try {
-        handleFirestoreError(error, OperationType.GET, eventPath);
-      } catch {
-        // Error is logged by handleFirestoreError and surfaced cleanly in cloudError signal.
-      }
+      this.logHandledError(error, OperationType.GET, eventPath);
     }
   }
 
@@ -296,7 +315,7 @@ export class ComunioneStore {
       (error) => {
         this.isLoadingCloud.set(false);
         this.cloudError.set('Errore nella sincronizzazione dei nuclei familiari.');
-        handleFirestoreError(error, OperationType.LIST, familiesPath);
+        this.logHandledError(error, OperationType.LIST, familiesPath);
       },
     );
 
@@ -318,6 +337,7 @@ export class ComunioneStore {
             familyId: String(data['familyId'] ?? ''),
             parentId: String(data['parentId'] ?? ''),
             name: String(data['name'] ?? ''),
+            photoUrl: String(data['photoUrl'] ?? ''),
             attending: Boolean(data['attending']),
             isChild: Boolean(data['isChild']),
             vegetarian: Boolean(data['vegetarian']),
@@ -337,7 +357,7 @@ export class ComunioneStore {
       (error) => {
         this.isLoadingCloud.set(false);
         this.cloudError.set('Errore nella sincronizzazione dei partecipanti.');
-        handleFirestoreError(error, OperationType.LIST, participantsPath);
+        this.logHandledError(error, OperationType.LIST, participantsPath);
       },
     );
   }
@@ -366,7 +386,7 @@ export class ComunioneStore {
           id: fam.id,
           eventId: SHARED_EVENT_ID,
           title: fam.title.slice(0, FIELD_LIMITS.familyTitleMax),
-          photoUrl: fam.photoUrl.slice(0, FIELD_LIMITS.photoUrlMax),
+          photoUrl: fam.photoUrl.slice(0, FIELD_LIMITS.familyPhotoMax),
           searchKeywords: fam.searchKeywords.slice(
             0,
             FIELD_LIMITS.searchKeywordsMax,
@@ -419,9 +439,146 @@ export class ComunioneStore {
         "Errore durante l'inizializzazione del database condiviso",
         'error',
       );
-      handleFirestoreError(error, OperationType.WRITE, `events/${SHARED_EVENT_ID}`);
+      this.logHandledError(
+        error,
+        OperationType.WRITE,
+        `events/${SHARED_EVENT_ID}`,
+      );
     } finally {
       this.isSeedingCloud.set(false);
+    }
+  }
+
+  async addFamily(title: string, photoUrl = ''): Promise<boolean> {
+    if (!this.isAdmin() || !this.eventExists()) return false;
+
+    const trimmedTitle = title.trim().slice(0, FIELD_LIMITS.familyTitleMax);
+    if (!trimmedTitle) return false;
+
+    const cleanedPhoto = this.sanitizePhotoUrl(
+      photoUrl,
+      FIELD_LIMITS.familyPhotoMax,
+    );
+    const existing = this.families();
+    const nextOrder =
+      existing.reduce((max, f) => Math.max(max, f.sortOrder), -1) + 1;
+    const newId = `fam_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+    const actor = this.actorId();
+    const path = `events/${SHARED_EVENT_ID}/families/${newId}`;
+
+    try {
+      await setDoc(doc(db, 'events', SHARED_EVENT_ID, 'families', newId), {
+        id: newId,
+        eventId: SHARED_EVENT_ID,
+        title: trimmedTitle,
+        photoUrl: cleanedPhoto,
+        searchKeywords: trimmedTitle
+          .toLowerCase()
+          .slice(0, FIELD_LIMITS.searchKeywordsMax),
+        sortOrder: nextOrder,
+        tilt: TILT_ROTATION[nextOrder % TILT_ROTATION.length],
+        staggered: nextOrder % 2 === 1,
+        createdBy: actor,
+        updatedBy: actor,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      this.showToast('Nucleo familiare aggiunto', 'success');
+      return true;
+    } catch (error) {
+      const code = this.extractErrorCode(error);
+      this.showToast(
+        code === 'permission-denied'
+          ? 'Permesso negato: aggiorna le regole Firestore su comunionedb'
+          : "Errore nell'aggiunta del nucleo familiare",
+        'error',
+      );
+      this.logHandledError(error, OperationType.CREATE, path);
+      return false;
+    }
+  }
+
+  async updateFamily(
+    familyId: string,
+    update: FamilyUpdate,
+  ): Promise<boolean> {
+    if (!this.isAdmin() || !this.eventExists()) return false;
+
+    const current = this.families().find((f) => f.id === familyId);
+    if (!current) return false;
+
+    const trimmedTitle = update.title
+      .trim()
+      .slice(0, FIELD_LIMITS.familyTitleMax);
+    if (!trimmedTitle) return false;
+
+    const cleanedPhoto = this.sanitizePhotoUrl(
+      update.photoUrl,
+      FIELD_LIMITS.familyPhotoMax,
+    );
+    const mergedKeywords = `${current.searchKeywords} ${trimmedTitle.toLowerCase()}`
+      .trim()
+      .slice(0, FIELD_LIMITS.searchKeywordsMax);
+    const path = `events/${SHARED_EVENT_ID}/families/${familyId}`;
+
+    try {
+      await updateDoc(
+        doc(db, 'events', SHARED_EVENT_ID, 'families', familyId),
+        {
+          title: trimmedTitle,
+          photoUrl: cleanedPhoto,
+          searchKeywords: mergedKeywords,
+          updatedBy: this.actorId(),
+          updatedAt: serverTimestamp(),
+        },
+      );
+      this.showToast('Nucleo familiare aggiornato', 'success');
+      return true;
+    } catch (error) {
+      const code = this.extractErrorCode(error);
+      this.showToast(
+        code === 'permission-denied'
+          ? 'Permesso negato: aggiorna le regole Firestore su comunionedb'
+          : "Errore nell'aggiornamento del nucleo familiare",
+        'error',
+      );
+      this.logHandledError(error, OperationType.UPDATE, path);
+      return false;
+    }
+  }
+
+  async deleteFamily(familyId: string): Promise<boolean> {
+    if (!this.isAdmin() || !this.eventExists()) return false;
+
+    const members = this.participants().filter((p) => p.familyId === familyId);
+    for (const member of members) {
+      const pPath = `events/${SHARED_EVENT_ID}/participants/${member.id}`;
+      try {
+        await deleteDoc(
+          doc(db, 'events', SHARED_EVENT_ID, 'participants', member.id),
+        );
+      } catch (error) {
+        this.showToast('Errore nella rimozione di un partecipante', 'error');
+        this.logHandledError(error, OperationType.DELETE, pPath);
+        return false;
+      }
+    }
+
+    const fPath = `events/${SHARED_EVENT_ID}/families/${familyId}`;
+    try {
+      await deleteDoc(doc(db, 'events', SHARED_EVENT_ID, 'families', familyId));
+      this.showToast('Nucleo familiare rimosso', 'info');
+      return true;
+    } catch (error) {
+      const code = this.extractErrorCode(error);
+      this.showToast(
+        code === 'permission-denied'
+          ? 'Permesso negato: aggiorna le regole Firestore su comunionedb'
+          : 'Errore nella rimozione del nucleo familiare',
+        'error',
+      );
+      this.logHandledError(error, OperationType.DELETE, fPath);
+      return false;
     }
   }
 
@@ -445,9 +602,13 @@ export class ComunioneStore {
           updatedAt: serverTimestamp(),
         },
       );
+      this.showToast(
+        attending ? 'Partecipazione confermata (Sì)' : 'Partecipazione impostata su No',
+        'success',
+      );
     } catch (error) {
       this.showToast('Errore nel salvataggio della presenza', 'error');
-      handleFirestoreError(error, OperationType.UPDATE, path);
+      this.logHandledError(error, OperationType.UPDATE, path);
     }
   }
 
@@ -455,32 +616,64 @@ export class ComunioneStore {
     familyId: string,
     participantId: string,
     details: ParticipantDetailsUpdate,
-  ): Promise<void> {
+  ): Promise<boolean> {
     if (!this.eventExists()) {
       this.showToast('Database online non ancora pronto', 'error');
-      return;
+      return false;
     }
 
+    const current = this.participants().find((p) => p.id === participantId);
     const sanitizedIntols = this.sanitizeIntolerances(details.intolerances);
     const sanitizedNotes = details.notes.trim().slice(0, FIELD_LIMITS.notesMax);
+    const payload: Record<string, unknown> = {
+      isChild: details.isChild,
+      vegetarian: details.vegetarian,
+      intolerances: sanitizedIntols,
+      notes: sanitizedNotes,
+      updatedBy: this.actorId(),
+      updatedAt: serverTimestamp(),
+    };
+
+    if (details.name !== undefined) {
+      const trimmedName = details.name
+        .trim()
+        .slice(0, FIELD_LIMITS.participantNameMax);
+      if (trimmedName && trimmedName !== current?.name) {
+        payload['name'] = trimmedName;
+      }
+    }
+
+    let photoChanged = false;
+    if (details.photoUrl !== undefined) {
+      const cleanedPhoto = this.sanitizePhotoUrl(
+        details.photoUrl,
+        FIELD_LIMITS.participantPhotoMax,
+      );
+      if (cleanedPhoto !== (current?.photoUrl ?? '')) {
+        payload['photoUrl'] = cleanedPhoto;
+        photoChanged = true;
+      }
+    }
+
     const path = `events/${SHARED_EVENT_ID}/participants/${participantId}`;
 
     try {
       await updateDoc(
         doc(db, 'events', SHARED_EVENT_ID, 'participants', participantId),
-        {
-          isChild: details.isChild,
-          vegetarian: details.vegetarian,
-          intolerances: sanitizedIntols,
-          notes: sanitizedNotes,
-          updatedBy: this.actorId(),
-          updatedAt: serverTimestamp(),
-        },
+        payload,
       );
-      this.showToast('Preferenze salvate online', 'success');
+      this.showToast('Modifiche salvate online', 'success');
+      return true;
     } catch (error) {
-      this.showToast('Errore nel salvataggio delle preferenze', 'error');
-      handleFirestoreError(error, OperationType.UPDATE, path);
+      const code = this.extractErrorCode(error);
+      this.showToast(
+        code === 'permission-denied' && photoChanged
+          ? 'Permesso negato per la foto: aggiorna le regole Firestore su comunionedb'
+          : 'Errore nel salvataggio delle preferenze',
+        'error',
+      );
+      this.logHandledError(error, OperationType.UPDATE, path);
+      return false;
     }
   }
 
@@ -488,14 +681,14 @@ export class ComunioneStore {
     familyId: string,
     name: string,
     parentId = '',
-  ): Promise<void> {
+  ): Promise<boolean> {
     if (!this.eventExists()) {
       this.showToast('Database online non ancora pronto', 'error');
-      return;
+      return false;
     }
 
     const trimmedName = name.trim().slice(0, FIELD_LIMITS.participantNameMax);
-    if (!trimmedName) return;
+    if (!trimmedName) return false;
 
     const existingInFamily = this.participants().filter(
       (p) => p.familyId === familyId,
@@ -538,9 +731,17 @@ export class ComunioneStore {
         updatedAt: serverTimestamp(),
       });
       this.showToast('Partecipante aggiunto online', 'success');
+      return true;
     } catch (error) {
-      this.showToast("Errore nell'aggiunta del partecipante", 'error');
-      handleFirestoreError(error, OperationType.CREATE, path);
+      const code = this.extractErrorCode(error);
+      this.showToast(
+        code === 'permission-denied'
+          ? 'Permesso negato: verifica le regole Firestore su comunionedb'
+          : "Errore nell'aggiunta del partecipante",
+        'error',
+      );
+      this.logHandledError(error, OperationType.CREATE, path);
+      return false;
     }
   }
 
@@ -564,7 +765,8 @@ export class ComunioneStore {
         await deleteDoc(doc(db, 'events', SHARED_EVENT_ID, 'participants', id));
       } catch (error) {
         this.showToast('Errore nella rimozione del partecipante', 'error');
-        handleFirestoreError(error, OperationType.DELETE, path);
+        this.logHandledError(error, OperationType.DELETE, path);
+        return;
       }
     }
     this.showToast('Partecipante rimosso', 'info');
@@ -575,7 +777,22 @@ export class ComunioneStore {
     if (this.toastTimer) clearTimeout(this.toastTimer);
     this.toastTimer = setTimeout(() => {
       this.toast.set(null);
-    }, 3000);
+    }, 3500);
+  }
+
+  private sanitizePhotoUrl(raw: string, maxDataChars: number): string {
+    const trimmed = raw.trim();
+    if (!trimmed) return '';
+    if (trimmed.startsWith('https://')) {
+      return trimmed.slice(0, 1000);
+    }
+    if (
+      /^data:image\/(jpeg|jpg|png|webp);base64,/i.test(trimmed) &&
+      trimmed.length <= maxDataChars
+    ) {
+      return trimmed;
+    }
+    return '';
   }
 
   private sanitizeIntolerances(values: string[]): string[] {

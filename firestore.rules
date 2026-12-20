@@ -36,6 +36,14 @@ service cloud.firestore {
         (list.size() == 0 || (list[0] is string && list[0].size() >= 1 && list[0].size() <= 60));
     }
 
+    function isValidPhotoUrl(url, maxDataChars) {
+      return url is string && (
+        url == '' ||
+        (url.size() >= 8 && url.size() <= 1000 && url.matches('^https://.*')) ||
+        (url.size() >= 24 && url.size() <= maxDataChars && url.matches('^data:image/(jpeg|jpg|png|webp);base64,.*'))
+      );
+    }
+
     // ---- Validation Blueprints ----
     function isValidEvent(data) {
       return data.keys().hasAll([
@@ -68,8 +76,7 @@ service cloud.firestore {
         isValidId(data.eventId) &&
         data.eventId == eventId &&
         data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
-        data.photoUrl is string && data.photoUrl.size() >= 8 && data.photoUrl.size() <= 1000 &&
-        data.photoUrl.matches('^https://.*') &&
+        isValidPhotoUrl(data.photoUrl, 350000) &&
         data.searchKeywords is string && data.searchKeywords.size() <= 300 &&
         data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
         data.tilt in ['-rotate-2', '-rotate-1', 'rotate-1', 'rotate-2'] &&
@@ -87,7 +94,7 @@ service cloud.firestore {
           'createdBy', 'updatedBy', 'createdAt', 'updatedAt'
         ]) &&
         data.keys().hasOnly([
-          'id', 'eventId', 'familyId', 'parentId', 'name', 'attending',
+          'id', 'eventId', 'familyId', 'parentId', 'name', 'photoUrl', 'attending',
           'isChild', 'vegetarian', 'intolerances', 'notes', 'sortOrder',
           'createdBy', 'updatedBy', 'createdAt', 'updatedAt'
         ]) &&
@@ -98,6 +105,7 @@ service cloud.firestore {
         data.parentId is string && data.parentId.size() <= 64 &&
         (data.parentId == '' || isValidId(data.parentId)) &&
         data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        (!('photoUrl' in data) || isValidPhotoUrl(data.photoUrl, 200000)) &&
         data.attending is bool &&
         data.isChild is bool &&
         data.vegetarian is bool &&
@@ -111,9 +119,6 @@ service cloud.firestore {
     }
 
     // ---- Centralized Public Event (Open Access Requested by User) ----
-    // NOTE: Deliberately allows unauthenticated access to the single event
-    // 'prima-comunione' with strict schema validation. Review and add Firebase
-    // Auth before sharing broadly or storing sensitive personal data.
     match /events/{eventId} {
       allow get: if isPublicSharedEventId(eventId) &&
         isValidId(eventId) &&
@@ -145,8 +150,7 @@ service cloud.firestore {
         allow get: if isPublicSharedEventId(eventId) &&
           isValidId(eventId) &&
           isValidId(familyId) &&
-          existing().eventId == eventId &&
-          isSharedEvent(eventId);
+          (resource == null || (existing().eventId == eventId && isSharedEvent(eventId)));
 
         allow list: if isPublicSharedEventId(eventId) &&
           isValidId(eventId) &&
@@ -173,10 +177,14 @@ service cloud.firestore {
           incoming().updatedAt == request.time &&
           isSharedEvent(eventId) &&
           incoming().diff(existing()).affectedKeys().hasOnly([
-            'searchKeywords', 'updatedBy', 'updatedAt'
+            'title', 'photoUrl', 'searchKeywords', 'sortOrder',
+            'tilt', 'staggered', 'updatedBy', 'updatedAt'
           ]);
 
-        allow delete: if false;
+        allow delete: if isPublicSharedEventId(eventId) &&
+          isValidId(eventId) &&
+          isValidId(familyId) &&
+          isSharedEvent(eventId);
       }
 
       // ---- Shared Participants Subcollection ----
@@ -184,8 +192,7 @@ service cloud.firestore {
         allow get: if isPublicSharedEventId(eventId) &&
           isValidId(eventId) &&
           isValidId(participantId) &&
-          existing().eventId == eventId &&
-          isSharedEvent(eventId);
+          (resource == null || (existing().eventId == eventId && isSharedEvent(eventId)));
 
         allow list: if isPublicSharedEventId(eventId) &&
           isValidId(eventId) &&
@@ -215,7 +222,7 @@ service cloud.firestore {
           incoming().updatedAt == request.time &&
           isSharedEvent(eventId) &&
           incoming().diff(existing()).affectedKeys().hasOnly([
-            'name', 'attending', 'isChild', 'vegetarian', 'intolerances',
+            'name', 'photoUrl', 'attending', 'isChild', 'vegetarian', 'intolerances',
             'notes', 'sortOrder', 'updatedBy', 'updatedAt'
           ]);
 

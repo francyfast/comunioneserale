@@ -231,15 +231,29 @@
       </section>
 
       <section class="flex flex-col gap-5">
-        <div class="flex items-baseline justify-between gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <h2
             class="font-headline text-[22px] leading-[28px] lg:text-[26px] font-bold text-light-on-surface"
           >
             I Nuclei Familiari
           </h2>
-          <span class="font-label text-[12px] font-bold text-light-on-surface-variant"
-            >Tocca una foto</span
-          >
+
+          @if (store.isAdmin()) {
+            <button
+              type="button"
+              (click)="openCreateFamilyModal()"
+              class="inline-flex items-center gap-1.5 px-4 min-h-[40px] rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-[13px] font-bold hover:brightness-95 cursor-pointer"
+            >
+              <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true"
+                >add</mat-icon
+              >
+              <span>Aggiungi famiglia</span>
+            </button>
+          } @else {
+            <span class="font-label text-[12px] font-bold text-light-on-surface-variant"
+              >Tocca una foto</span
+            >
+          }
         </div>
 
         @if (filteredFamilies().length > 0) {
@@ -247,54 +261,71 @@
             class="grid grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-6 md:gap-6 lg:gap-x-8 lg:gap-y-10 items-start pb-4"
           >
             @for (family of filteredFamilies(); track family.id) {
-              <a
-                [routerLink]="['/nucleo', family.id]"
-                class="group rounded-[20px] bg-light-surface-container-lowest border border-light-outline-variant p-2 shadow-md hover:border-light-primary hover:shadow-lg transition-transform duration-150 ease-out flex flex-col gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+              <div
+                class="relative transition-transform duration-150 ease-out"
                 [class]="tiltClass(family) + ' ' + staggerClass(family)"
               >
-                <div
-                  class="w-full h-28 md:h-40 lg:h-44 rounded-[14px] overflow-hidden bg-light-surface-container flex items-center justify-center"
+                <a
+                  [routerLink]="['/nucleo', family.id]"
+                  class="group rounded-[20px] bg-light-surface-container-lowest border border-light-outline-variant p-2 shadow-md hover:border-light-primary hover:shadow-lg flex flex-col gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
                 >
-                  @if (!failedPhotos()[family.id]) {
-                    <img
-                      [src]="family.photoUrl"
-                      [alt]="'Famiglia ' + family.title"
-                      referrerpolicy="no-referrer"
-                      (error)="markPhotoFailed(family.id)"
-                      class="w-full h-full object-cover"
-                    />
-                  } @else {
-                    <mat-icon
-                      class="material-symbols-outlined text-[32px] text-light-on-surface-variant"
-                      aria-hidden="true"
-                      >groups</mat-icon
-                    >
-                  }
-                </div>
-                <div class="flex flex-col gap-1 px-1 pb-1">
-                  <h3
-                    class="font-headline text-[16px] leading-[21px] lg:text-[18px] font-bold text-light-on-surface"
+                  <div
+                    class="w-full h-28 md:h-40 lg:h-44 rounded-[14px] overflow-hidden bg-light-surface-container flex items-center justify-center"
                   >
-                    {{ family.title }}
-                  </h3>
-                  <div class="flex items-center justify-between gap-1">
-                    <span
-                      class="font-label text-[12px] font-bold tabular-nums"
-                      [class.text-light-tertiary]="family.confirmedCount > 0"
-                      [class.text-light-on-surface-variant]="
-                        family.confirmedCount === 0
-                      "
-                    >
-                      {{ statusLabel(family) }}
-                    </span>
-                    <mat-icon
-                      class="material-symbols-outlined text-light-primary text-[16px] transition-transform duration-150 group-hover:translate-x-0.5"
-                      aria-hidden="true"
-                      >arrow_forward</mat-icon
-                    >
+                    @if (family.photoUrl && !failedPhotos()[family.id]) {
+                      <img
+                        [src]="family.photoUrl"
+                        [alt]="'Famiglia ' + family.title"
+                        referrerpolicy="no-referrer"
+                        (error)="markPhotoFailed(family.id)"
+                        class="w-full h-full object-cover"
+                      />
+                    } @else {
+                      <mat-icon
+                        class="material-symbols-outlined text-[32px] text-light-on-surface-variant"
+                        aria-hidden="true"
+                        >groups</mat-icon
+                      >
+                    }
                   </div>
-                </div>
-              </a>
+                  <div class="flex flex-col gap-1 px-1 pb-1">
+                    <h3
+                      class="font-headline text-[16px] leading-[21px] lg:text-[18px] font-bold text-light-on-surface"
+                    >
+                      {{ family.title }}
+                    </h3>
+                    <div class="flex items-center justify-between gap-1">
+                      <span
+                        class="font-label text-[12px] font-bold tabular-nums"
+                        [class.text-light-tertiary]="family.confirmedCount > 0"
+                        [class.text-light-on-surface-variant]="
+                          family.confirmedCount === 0
+                        "
+                      >
+                        {{ statusLabel(family) }}
+                      </span>
+                      <mat-icon
+                        class="material-symbols-outlined text-light-primary text-[16px] transition-transform duration-150 group-hover:translate-x-0.5"
+                        aria-hidden="true"
+                        >arrow_forward</mat-icon
+                      >
+                    </div>
+                  </div>
+                </a>
+
+                @if (store.isAdmin()) {
+                  <button
+                    type="button"
+                    (click)="openEditFamilyModal(family, $event)"
+                    [attr.aria-label]="'Modifica ' + family.title"
+                    class="absolute top-3.5 right-3.5 z-10 w-9 h-9 rounded-full bg-light-secondary-container text-light-on-secondary-container border border-light-surface-container-lowest shadow-md flex items-center justify-center hover:brightness-95 cursor-pointer"
+                  >
+                    <mat-icon class="material-symbols-outlined text-[17px]" aria-hidden="true"
+                      >edit</mat-icon
+                    >
+                  </button>
+                }
+              </div>
             }
           </div>
         } @else {
@@ -374,3 +405,141 @@
     </section>
   </main>
 </div>
+
+@if (familyModalOpen()) {
+  <div
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="home-family-modal-title"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4"
+  >
+    <button
+      type="button"
+      aria-label="Chiudi"
+      (click)="closeFamilyModal()"
+      class="fixed inset-0 bg-light-on-surface/50 backdrop-blur-[1px] cursor-default"
+    ></button>
+
+    <form
+      [formGroup]="familyForm"
+      (ngSubmit)="saveFamily()"
+      class="relative z-10 w-full max-w-md rounded-[28px] bg-light-surface-container-lowest border border-light-outline-variant p-6 shadow-xl flex flex-col gap-4 max-h-[90vh] overflow-y-auto animate-sheet-enter"
+    >
+      <div class="flex items-center justify-between gap-2 pb-2 border-b border-light-outline-variant">
+        <h3
+          id="home-family-modal-title"
+          class="font-headline text-[22px] leading-[28px] font-bold text-light-on-surface"
+        >
+          {{ editingFamilyId() ? 'Modifica Nucleo Familiare' : 'Nuovo Nucleo Familiare' }}
+        </h3>
+        <button
+          type="button"
+          (click)="closeFamilyModal()"
+          aria-label="Chiudi"
+          class="w-9 h-9 rounded-full bg-light-surface-container text-light-on-surface flex items-center justify-center cursor-pointer"
+        >
+          <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true">close</mat-icon>
+        </button>
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <label for="home-family-title-input" class="font-label text-[12px] font-bold text-light-on-surface"
+          >Nome famiglia</label
+        >
+        <input
+          id="home-family-title-input"
+          type="text"
+          formControlName="title"
+          [maxlength]="fieldLimits.familyTitleMax"
+          placeholder="Es. Famiglia Rossi & Verdi"
+          class="w-full px-4 py-2.5 rounded-[14px] bg-light-surface-container-lowest border border-light-outline-variant font-body text-[14px] text-light-on-surface focus:outline-none focus:border-light-primary"
+        />
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <span class="font-label text-[12px] font-bold text-light-on-surface">Foto famiglia</span>
+        <div class="w-full h-36 rounded-[14px] overflow-hidden border border-light-outline-variant bg-light-surface-container flex items-center justify-center">
+          @if (familyPhotoDraft()) {
+            <img
+              [src]="familyPhotoDraft()"
+              alt="Anteprima foto famiglia"
+              referrerpolicy="no-referrer"
+              class="w-full h-full object-cover"
+            />
+          } @else {
+            <mat-icon class="material-symbols-outlined text-[36px] text-light-on-surface-variant" aria-hidden="true"
+              >groups</mat-icon
+            >
+          }
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <label
+            class="inline-flex items-center gap-1.5 px-4 min-h-[40px] rounded-full bg-light-primary text-light-on-primary font-label text-[12px] font-bold cursor-pointer hover:bg-light-primary-container"
+          >
+            <mat-icon class="material-symbols-outlined text-[16px]" aria-hidden="true">upload</mat-icon>
+            <span>{{ isProcessingPhoto() ? 'Caricamento...' : 'Carica foto' }}</span>
+            <input
+              type="file"
+              accept="image/*"
+              class="sr-only"
+              (change)="onFamilyPhotoSelected($event)"
+            />
+          </label>
+          @if (familyPhotoDraft()) {
+            <button
+              type="button"
+              (click)="clearFamilyPhoto()"
+              class="px-3 min-h-[40px] rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-[12px] font-bold cursor-pointer"
+            >
+              Rimuovi
+            </button>
+          }
+        </div>
+        <div class="flex items-center gap-2">
+          <input
+            type="url"
+            formControlName="photoUrlInput"
+            placeholder="Oppure incolla link https://..."
+            class="flex-1 min-w-0 px-3 py-2 rounded-[12px] bg-light-surface-container-lowest border border-light-outline-variant font-body text-[13px] text-light-on-surface focus:outline-none focus:border-light-primary"
+          />
+          <button
+            type="button"
+            (click)="applyFamilyPhotoUrl()"
+            class="px-3 min-h-[36px] rounded-full bg-light-surface-container text-light-on-surface font-label text-[12px] font-bold cursor-pointer shrink-0"
+          >
+            Applica
+          </button>
+        </div>
+        @if (familyPhotoError(); as fErr) {
+          <p class="font-body text-[12px] font-bold text-light-error">{{ fErr }}</p>
+        }
+      </div>
+
+      <button
+        type="submit"
+        [disabled]="!familyForm.controls.title.value.trim() || isSavingFamily() || isProcessingPhoto()"
+        class="w-full min-h-[46px] rounded-full bg-light-primary text-light-on-primary font-label text-[14px] font-bold hover:bg-light-primary-container disabled:opacity-50 cursor-pointer"
+      >
+        {{ isSavingFamily() ? 'Salvataggio...' : editingFamilyId() ? 'Salva modifiche' : 'Crea famiglia' }}
+      </button>
+
+      @if (editingFamilyId()) {
+        <button
+          type="button"
+          (click)="deleteEditingFamily()"
+          class="w-full min-h-[40px] rounded-full font-label text-[13px] font-bold cursor-pointer"
+          [class.text-light-on-surface-variant]="!confirmDeleteFamily()"
+          [class.hover:text-light-error]="!confirmDeleteFamily()"
+          [class.bg-light-error-container]="confirmDeleteFamily()"
+          [class.text-light-on-error-container]="confirmDeleteFamily()"
+        >
+          {{
+            confirmDeleteFamily()
+              ? 'Tocca di nuovo per eliminare famiglia e partecipanti'
+              : 'Elimina nucleo familiare'
+          }}
+        </button>
+      }
+    </form>
+  </div>
+}

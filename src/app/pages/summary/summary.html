@@ -250,15 +250,32 @@
                 [routerLink]="['/nucleo', item.familyId]"
                 class="p-3 rounded-[14px] bg-light-surface-container-low border border-light-outline-variant/80 hover:border-light-primary flex items-center justify-between gap-3 transition-colors duration-150"
               >
-                <div class="flex flex-col min-w-0">
-                  <span
-                    class="font-title text-[16px] font-bold text-light-on-surface truncate"
-                    >{{ item.name }}</span
+                <div class="flex items-center gap-3 min-w-0">
+                  <div
+                    class="w-10 h-10 rounded-full overflow-hidden shrink-0 border border-light-outline-variant bg-light-surface-variant text-light-primary flex items-center justify-center font-label text-[12px] font-bold"
                   >
-                  <span
-                    class="font-body text-[14px] text-light-on-surface-variant truncate"
-                    >{{ item.familyTitle }}</span
-                  >
+                    @if (item.photoUrl && !failedAvatars()[item.id]) {
+                      <img
+                        [src]="item.photoUrl"
+                        [alt]="item.name"
+                        referrerpolicy="no-referrer"
+                        (error)="markAvatarFailed(item.id)"
+                        class="w-full h-full object-cover"
+                      />
+                    } @else {
+                      <span>{{ initials(item.name) }}</span>
+                    }
+                  </div>
+                  <div class="flex flex-col min-w-0">
+                    <span
+                      class="font-title text-[16px] font-bold text-light-on-surface truncate"
+                      >{{ item.name }}</span
+                    >
+                    <span
+                      class="font-body text-[14px] text-light-on-surface-variant truncate"
+                      >{{ item.familyTitle }}</span
+                    >
+                  </div>
                 </div>
 
                 <span
