@@ -86,6 +86,40 @@ export interface ParticipantDetailsUpdate {
   notes: string;
 }
 
+export interface EventPhoto {
+  id: string;
+  eventId: string;
+  familyId: string;
+  participantId: string;
+  authorName: string;
+  subjectKey: string;
+  sequence: number;
+  originalUrl: string;
+  thumbUrl: string;
+  downloadUrl: string;
+  publicId: string;
+  caption: string;
+  width: number;
+  height: number;
+  createdBy: string;
+  createdAtMs: number;
+}
+
+export interface NewEventPhotoInput {
+  familyId: string;
+  participantId: string;
+  authorName: string;
+  subjectKey: string;
+  sequence: number;
+  originalUrl: string;
+  thumbUrl: string;
+  downloadUrl: string;
+  publicId: string;
+  caption: string;
+  width: number;
+  height: number;
+}
+
 export enum OperationType {
   CREATE = 'create',
   UPDATE = 'update',
@@ -123,6 +157,10 @@ export const FIELD_LIMITS = {
   intoleranceItemMax: 60,
   notesMax: 500,
   idMax: 64,
+  photoAuthorMax: 100,
+  photoCaptionMax: 240,
+  photoExternalUrlMax: 1000,
+  photoPublicIdMax: 240,
 } as const;
 
 export const STANDARD_INTOLERANCES = [

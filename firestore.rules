@@ -44,6 +44,13 @@ service cloud.firestore {
       );
     }
 
+    function isValidCloudPhotoUrl(url) {
+      return url is string &&
+        url.size() >= 12 &&
+        url.size() <= 1000 &&
+        url.matches('^https://res\\.cloudinary\\.com/.*');
+    }
+
     // ---- Validation Blueprints ----
     function isValidEvent(data) {
       return data.keys().hasAll([
@@ -117,6 +124,38 @@ service cloud.firestore {
         isValidId(data.updatedBy) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
+    }
+
+    function isValidEventPhoto(data, eventId) {
+      return data.keys().hasAll([
+          'id', 'eventId', 'familyId', 'participantId', 'authorName',
+          'subjectKey', 'sequence', 'originalUrl', 'thumbUrl', 'downloadUrl',
+          'publicId', 'caption', 'width', 'height', 'createdBy', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'eventId', 'familyId', 'participantId', 'authorName',
+          'subjectKey', 'sequence', 'originalUrl', 'thumbUrl', 'downloadUrl',
+          'publicId', 'caption', 'width', 'height', 'createdBy', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.eventId) &&
+        data.eventId == eventId &&
+        data.familyId is string && data.familyId.size() <= 128 &&
+        (data.familyId == '' || isValidId(data.familyId)) &&
+        data.participantId is string && data.participantId.size() <= 128 &&
+        (data.participantId == '' || isValidId(data.participantId)) &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100 &&
+        data.subjectKey is string && data.subjectKey.size() >= 1 && data.subjectKey.size() <= 128 &&
+        data.sequence is int && data.sequence >= 1 && data.sequence <= 10000 &&
+        isValidCloudPhotoUrl(data.originalUrl) &&
+        isValidCloudPhotoUrl(data.thumbUrl) &&
+        isValidCloudPhotoUrl(data.downloadUrl) &&
+        data.publicId is string && data.publicId.size() <= 240 &&
+        data.caption is string && data.caption.size() <= 240 &&
+        data.width is int && data.width >= 0 && data.width <= 30000 &&
+        data.height is int && data.height >= 0 && data.height <= 30000 &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp;
     }
 
     // ---- Centralized Public Event (Open Access Requested by User) ----
@@ -234,6 +273,38 @@ service cloud.firestore {
         allow delete: if isPublicSharedEventId(eventId) &&
           isValidId(eventId) &&
           isValidId(participantId) &&
+          isSharedEvent(eventId);
+      }
+
+      // ---- Shared Event Photos Metadata Subcollection (files stored on Cloudinary) ----
+      match /photos/{photoId} {
+        allow get: if isPublicSharedEventId(eventId) &&
+          isValidId(eventId) &&
+          isValidId(photoId) &&
+          (resource == null || (existing().eventId == eventId && isSharedEvent(eventId)));
+
+        allow list: if isPublicSharedEventId(eventId) &&
+          isValidId(eventId) &&
+          existing().eventId == eventId &&
+          isSharedEvent(eventId);
+
+        allow create: if isPublicSharedEventId(eventId) &&
+          isValidId(eventId) &&
+          isValidId(photoId) &&
+          isValidEventPhoto(incoming(), eventId) &&
+          incoming().id == photoId &&
+          incoming().createdAt == request.time &&
+          isSharedEvent(eventId) &&
+          (
+            incoming().familyId == '' ||
+            exists(/databases/$(database)/documents/events/$(eventId)/families/$(incoming().familyId))
+          );
+
+        allow update: if false;
+
+        allow delete: if isPublicSharedEventId(eventId) &&
+          isValidId(eventId) &&
+          isValidId(photoId) &&
           isSharedEvent(eventId);
       }
     }

@@ -143,13 +143,25 @@
             </button>
           </div>
         } @else if (isFamilyLinkMode()) {
-          <div class="flex items-center gap-2 px-3.5 py-2.5 rounded-[14px] bg-light-tertiary/10 border border-light-tertiary/25 text-light-tertiary">
-            <mat-icon class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true"
-              >lock_open</mat-icon
+          <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-[14px] bg-light-tertiary/10 border border-light-tertiary/25 text-light-tertiary">
+            <div class="flex items-center gap-2 min-w-0">
+              <mat-icon class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true"
+                >lock_open</mat-icon
+              >
+              <span class="font-body text-[13px] font-bold">
+                Link personale attivo: puoi modificare solo questo nucleo familiare.
+              </span>
+            </div>
+            <a
+              routerLink="/ricordi"
+              [queryParams]="store.activeTokenKey() ? { key: store.activeTokenKey() } : null"
+              class="inline-flex items-center gap-1.5 px-3.5 min-h-[36px] rounded-full bg-light-tertiary text-light-on-tertiary font-label text-[12px] font-bold hover:brightness-95 whitespace-nowrap shrink-0"
             >
-            <span class="font-body text-[13px] font-bold">
-              Link personale attivo: puoi modificare solo questo nucleo familiare.
-            </span>
+              <mat-icon class="material-symbols-outlined text-[16px]" aria-hidden="true"
+                >add_a_photo</mat-icon
+              >
+              <span>Una foto, un ricordo</span>
+            </a>
           </div>
         } @else {
           <div class="flex items-center gap-2 px-3.5 py-2.5 rounded-[14px] bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant">

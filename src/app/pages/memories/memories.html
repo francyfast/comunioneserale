@@ -1,0 +1,623 @@
+<div class="min-h-screen flex flex-col animate-surface-enter">
+  <header
+    class="sticky top-0 z-20 border-b border-light-outline-variant bg-light-surface-container-lowest/95 backdrop-blur-sm"
+  >
+    <div
+      class="w-full max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 md:px-6 h-16 flex items-center justify-between gap-2"
+    >
+      <a
+        routerLink="/"
+        [queryParams]="store.activeTokenKey() ? { key: store.activeTokenKey() } : null"
+        aria-label="Torna alla Home"
+        class="inline-flex items-center gap-1.5 px-4 min-h-[44px] rounded-full bg-light-surface-container text-light-on-surface hover:bg-light-surface-container-high transition-colors duration-150 whitespace-nowrap shrink-0"
+      >
+        <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true"
+          >arrow_back</mat-icon
+        >
+        <span class="font-label text-[14px] font-bold">Home</span>
+      </a>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          (click)="store.openAdminModal()"
+          aria-label="Area Admin"
+          class="inline-flex items-center gap-1 px-3 min-h-[44px] rounded-full border transition-colors duration-150 whitespace-nowrap cursor-pointer"
+          [class.bg-light-secondary-container]="store.isAdmin()"
+          [class.border-light-secondary]="store.isAdmin()"
+          [class.text-light-on-secondary-container]="store.isAdmin()"
+          [class.bg-light-surface-container-lowest]="!store.isAdmin()"
+          [class.border-light-outline-variant]="!store.isAdmin()"
+          [class.text-light-on-surface]="!store.isAdmin()"
+        >
+          <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true"
+            >admin_panel_settings</mat-icon
+          >
+          <span class="font-label text-[13px] font-bold hidden sm:inline">{{
+            store.isAdmin() ? 'Admin attivo' : 'Admin'
+          }}</span>
+        </button>
+
+        <button
+          type="button"
+          (click)="openUploadModal()"
+          class="inline-flex items-center gap-1.5 px-4 min-h-[44px] rounded-full bg-light-primary text-light-on-primary shadow-sm hover:bg-light-primary-container transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true"
+            >add_a_photo</mat-icon
+          >
+          <span class="font-label text-[13px] font-bold">Una foto, un ricordo</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main
+    class="flex-1 w-full max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 md:px-6 py-6 flex flex-col gap-5 pb-16"
+  >
+    <section
+      class="rounded-[24px] bg-light-surface-container-lowest border border-light-outline-variant p-5 md:p-6 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4"
+    >
+      <div class="flex flex-col gap-1.5">
+        <div class="inline-flex items-center gap-1.5 text-light-primary font-label text-[12px] font-bold">
+          <mat-icon class="material-symbols-outlined text-[16px]" aria-hidden="true"
+            >photo_library</mat-icon
+          >
+          <span>Album condiviso · Qualità originale</span>
+        </div>
+        <h1
+          class="font-headline text-[26px] leading-[32px] md:text-[32px] md:leading-[38px] font-bold text-light-on-surface"
+        >
+          Una foto, un ricordo
+        </h1>
+        <p class="font-body text-[14px] leading-[20px] text-light-on-surface-variant max-w-xl">
+          Condividi uno o più scatti della giornata in qualità originale: verranno raccolti in un unico collage con il nome dell'autore
+          @if (linkedFamily(); as myFamily) {
+            (collegati automaticamente a <strong>{{ myFamily.title }}</strong>).
+          } @else {
+            .
+          }
+        </p>
+      </div>
+
+      <div class="flex items-center gap-3 shrink-0">
+        <div
+          class="px-4 py-2.5 rounded-[16px] bg-light-surface-container-low border border-light-outline-variant text-center"
+        >
+          <span class="block font-mono text-[22px] leading-[24px] font-bold text-light-primary tabular-nums">
+            {{ store.photos().length }}
+          </span>
+          <span class="font-label text-[11px] font-bold text-light-on-surface-variant">
+            {{ store.photos().length === 1 ? 'foto' : 'foto' }}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          (click)="openUploadModal()"
+          class="md:hidden inline-flex items-center gap-1.5 px-4 min-h-[44px] rounded-full bg-light-tertiary text-light-on-tertiary font-label text-[13px] font-bold shadow-sm cursor-pointer"
+        >
+          <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true"
+            >upload</mat-icon
+          >
+          <span>Carica</span>
+        </button>
+      </div>
+    </section>
+
+    @if (!cloudinaryReady) {
+      <section
+        class="rounded-[18px] bg-light-secondary-container/40 border border-light-secondary/40 p-4 flex items-start gap-3 text-light-on-surface"
+      >
+        <mat-icon class="material-symbols-outlined text-[20px] text-light-primary shrink-0 mt-0.5" aria-hidden="true"
+          >cloud_off</mat-icon
+        >
+        <div class="flex flex-col gap-0.5">
+          <span class="font-label text-[13px] font-bold">
+            Archivio fotografico Cloudinary da collegare
+          </span>
+          <p class="font-body text-[13px] leading-[19px] text-light-on-surface-variant">
+            Inserisci il <strong>cloudName</strong> e l'<strong>uploadPreset</strong> (unsigned) in <code class="font-mono text-[12px]">src/app/cloudinary-config.ts</code> per attivare il caricamento delle foto originali.
+          </p>
+        </div>
+      </section>
+    }
+
+    @if (store.photosError(); as pErr) {
+      <section
+        class="rounded-[18px] bg-light-error-container/50 border border-light-error/30 p-4 flex items-center gap-3 text-light-on-error-container"
+      >
+        <mat-icon class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true"
+          >warning</mat-icon
+        >
+        <p class="font-body text-[13px] font-bold">{{ pErr }}</p>
+      </section>
+    }
+
+    @if (filterChips().length > 0) {
+      <section class="flex items-center gap-2 overflow-x-auto pb-1">
+        <button
+          type="button"
+          (click)="selectFilter('all')"
+          class="inline-flex items-center gap-1.5 px-4 min-h-[38px] rounded-full font-label text-[12px] font-bold border whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+          [class.bg-light-primary]="selectedFilter() === 'all'"
+          [class.text-light-on-primary]="selectedFilter() === 'all'"
+          [class.border-light-primary]="selectedFilter() === 'all'"
+          [class.bg-light-surface-container-lowest]="selectedFilter() !== 'all'"
+          [class.text-light-on-surface]="selectedFilter() !== 'all'"
+          [class.border-light-outline-variant]="selectedFilter() !== 'all'"
+        >
+          <span>Tutte</span>
+          <span class="tabular-nums opacity-80">({{ store.photos().length }})</span>
+        </button>
+
+        @for (chip of filterChips(); track chip.key) {
+          <button
+            type="button"
+            (click)="selectFilter(chip.key)"
+            class="inline-flex items-center gap-1.5 px-4 min-h-[38px] rounded-full font-label text-[12px] font-bold border whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+            [class.bg-light-tertiary]="selectedFilter() === chip.key"
+            [class.text-light-on-tertiary]="selectedFilter() === chip.key"
+            [class.border-light-tertiary]="selectedFilter() === chip.key"
+            [class.bg-light-surface-container-lowest]="selectedFilter() !== chip.key"
+            [class.text-light-on-surface]="selectedFilter() !== chip.key"
+            [class.border-light-outline-variant]="selectedFilter() !== chip.key"
+          >
+            <span>{{ chip.label }}</span>
+            <span class="tabular-nums opacity-80">({{ chip.count }})</span>
+          </button>
+        }
+      </section>
+    }
+
+    @if (store.isLoadingCloud()) {
+      <section
+        class="rounded-[20px] bg-light-surface-container-lowest border border-light-outline-variant p-10 flex flex-col items-center gap-2 text-center"
+      >
+        <mat-icon class="material-symbols-outlined text-light-primary text-[28px] animate-spin" aria-hidden="true"
+          >progress_activity</mat-icon
+        >
+        <p class="font-body text-[14px] text-light-on-surface-variant">
+          Caricamento collage online...
+        </p>
+      </section>
+    } @else if (filteredPhotos().length > 0) {
+      <section class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
+        @for (photo of filteredPhotos(); track photo.id) {
+          <button
+            type="button"
+            (click)="openLightbox(photo)"
+            class="group text-left rounded-[18px] bg-light-surface-container-lowest border border-light-outline-variant p-1.5 shadow-sm hover:border-light-primary hover:shadow-md transition-all flex flex-col gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+          >
+            <div class="relative w-full aspect-[4/3] rounded-[13px] overflow-hidden bg-light-surface-container">
+              @if (!failedThumbs()[photo.id]) {
+                <img
+                  [src]="photo.thumbUrl || photo.originalUrl"
+                  [alt]="photo.caption || ('Ricordo di ' + photo.authorName)"
+                  loading="lazy"
+                  referrerpolicy="no-referrer"
+                  (error)="markThumbFailed(photo.id)"
+                  class="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
+                />
+              } @else {
+                <div class="w-full h-full flex items-center justify-center text-light-on-surface-variant">
+                  <mat-icon class="material-symbols-outlined text-[30px]" aria-hidden="true"
+                    >broken_image</mat-icon
+                  >
+                </div>
+              }
+              <span
+                class="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-full bg-light-on-surface/65 text-white font-mono text-[10px] font-bold backdrop-blur-[1px]"
+              >
+                #{{ photo.sequence }}
+              </span>
+            </div>
+
+            <div class="px-1.5 pb-1 flex flex-col gap-0.5 min-w-0">
+              <span class="font-title text-[13px] leading-[17px] font-bold text-light-on-surface truncate">
+                {{ photo.authorName }}
+              </span>
+              @if (photo.caption) {
+                <span class="font-body text-[12px] leading-[16px] text-light-on-surface-variant truncate">
+                  {{ photo.caption }}
+                </span>
+              } @else if (familyTitleFor(photo) && familyTitleFor(photo) !== photo.authorName) {
+                <span class="font-body text-[11px] leading-[15px] text-light-on-surface-variant truncate">
+                  {{ familyTitleFor(photo) }}
+                </span>
+              }
+            </div>
+          </button>
+        }
+      </section>
+    } @else {
+      <section
+        class="rounded-[24px] bg-light-surface-container-lowest border border-dashed border-light-outline-variant p-10 text-center flex flex-col items-center gap-3"
+      >
+        <div
+          class="w-14 h-14 rounded-full bg-light-surface-variant text-light-primary flex items-center justify-center"
+        >
+          <mat-icon class="material-symbols-outlined text-[28px]" aria-hidden="true"
+            >add_a_photo</mat-icon
+          >
+        </div>
+        <h2 class="font-headline text-[20px] font-bold text-light-on-surface">
+          Ancora nessun ricordo nel collage
+        </h2>
+        <p class="font-body text-[14px] text-light-on-surface-variant max-w-sm">
+          Sii il primo a caricare una o più foto originali della giornata per creare insieme un album indimenticabile.
+        </p>
+        <button
+          type="button"
+          (click)="openUploadModal()"
+          class="inline-flex items-center gap-1.5 px-6 min-h-[46px] rounded-full bg-light-primary text-light-on-primary font-label text-[14px] font-bold hover:bg-light-primary-container transition-colors cursor-pointer"
+        >
+          <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true"
+            >add_a_photo</mat-icon
+          >
+          <span>Una foto, un ricordo</span>
+        </button>
+      </section>
+    }
+  </main>
+</div>
+
+@if (uploadModalOpen()) {
+  <div
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="upload-memories-title"
+    class="fixed inset-0 z-50 flex items-end md:items-center justify-center p-2 md:p-6"
+  >
+    <button
+      type="button"
+      aria-label="Chiudi caricamento"
+      (click)="closeUploadModal()"
+      class="fixed inset-0 bg-light-on-surface/55 backdrop-blur-[1px] cursor-default"
+    ></button>
+
+    <form
+      [formGroup]="uploadForm"
+      (ngSubmit)="startUpload()"
+      class="relative z-10 w-full max-w-lg rounded-[28px] bg-light-surface-container-lowest border border-light-outline-variant p-6 shadow-xl flex flex-col gap-4 max-h-[90vh] overflow-y-auto animate-sheet-enter"
+    >
+      <div class="flex items-center justify-between gap-2 pb-2 border-b border-light-outline-variant">
+        <div class="min-w-0">
+          <span class="font-label text-[12px] font-bold text-light-primary">Qualità originale</span>
+          <h3
+            id="upload-memories-title"
+            class="font-headline text-[22px] leading-[28px] font-bold text-light-on-surface"
+          >
+            Una foto, un ricordo
+          </h3>
+        </div>
+        <button
+          type="button"
+          [disabled]="isUploadingBatch()"
+          (click)="closeUploadModal()"
+          aria-label="Chiudi"
+          class="w-9 h-9 rounded-full bg-light-surface-container text-light-on-surface flex items-center justify-center cursor-pointer disabled:opacity-40"
+        >
+          <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true">close</mat-icon>
+        </button>
+      </div>
+
+      @if (linkedFamily(); as myFamily) {
+        @if (!store.isAdmin()) {
+          <div
+            class="flex items-center gap-2.5 p-3 rounded-[14px] bg-light-tertiary/10 border border-light-tertiary/30 text-light-tertiary"
+          >
+            <mat-icon class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true"
+              >verified</mat-icon
+            >
+            <span class="font-body text-[13px] font-bold">
+              Foto associate al nucleo {{ myFamily.title }}
+            </span>
+          </div>
+        }
+      }
+
+      @if (store.isAdmin()) {
+        <div class="flex flex-col gap-1">
+          <label for="upload-family-select" class="font-label text-[12px] font-bold text-light-on-surface">
+            Nucleo familiare (opzionale)
+          </label>
+          <select
+            id="upload-family-select"
+            formControlName="familyId"
+            class="w-full px-3.5 py-2.5 rounded-[12px] bg-light-surface-container-lowest border border-light-outline-variant font-body text-[14px] text-light-on-surface focus:outline-none focus:border-light-primary"
+          >
+            <option value="">Ospite generico (inserisci nome sotto)</option>
+            @for (fam of store.familiesWithStats(); track fam.id) {
+              <option [value]="fam.id">{{ fam.title }}</option>
+            }
+          </select>
+        </div>
+      }
+
+      @if (availableParticipants().length > 0) {
+        <div class="flex flex-col gap-1">
+          <label for="upload-participant-select" class="font-label text-[12px] font-bold text-light-on-surface">
+            Autore / Partecipante (opzionale)
+          </label>
+          <select
+            id="upload-participant-select"
+            formControlName="participantId"
+            class="w-full px-3.5 py-2.5 rounded-[12px] bg-light-surface-container-lowest border border-light-outline-variant font-body text-[14px] text-light-on-surface focus:outline-none focus:border-light-primary"
+          >
+            <option value="">Tutto il nucleo familiare</option>
+            @for (person of availableParticipants(); track person.id) {
+              <option [value]="person.id">{{ person.name }}</option>
+            }
+          </select>
+        </div>
+      } @else if (!selectedFormFamilyId() && (!linkedFamily() || store.isAdmin())) {
+        <div class="flex flex-col gap-1">
+          <label for="upload-guest-name" class="font-label text-[12px] font-bold text-light-on-surface">
+            Il tuo nome (autore)
+          </label>
+          <input
+            id="upload-guest-name"
+            type="text"
+            formControlName="guestName"
+            [maxlength]="fieldLimits.photoAuthorMax"
+            placeholder="Es. Zia Anna, Famiglia Rossi..."
+            class="w-full px-4 py-2.5 rounded-[12px] bg-light-surface-container-lowest border border-light-outline-variant font-body text-[14px] text-light-on-surface focus:outline-none focus:border-light-primary"
+          />
+        </div>
+      }
+
+      <div class="flex flex-col gap-1">
+        <label for="upload-caption-input" class="font-label text-[12px] font-bold text-light-on-surface">
+          Dedica o ricordo (opzionale)
+        </label>
+        <input
+          id="upload-caption-input"
+          type="text"
+          formControlName="caption"
+          [maxlength]="fieldLimits.photoCaptionMax"
+          placeholder="Es. Che giornata meravigliosa!"
+          class="w-full px-4 py-2.5 rounded-[12px] bg-light-surface-container-lowest border border-light-outline-variant font-body text-[14px] text-light-on-surface focus:outline-none focus:border-light-primary"
+        />
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <label
+          class="w-full min-h-[60px] rounded-[16px] border-2 border-dashed border-light-primary/40 bg-light-surface-container-low hover:bg-light-surface-variant/50 transition-colors p-4 flex flex-col items-center justify-center gap-1 cursor-pointer text-center"
+        >
+          <mat-icon class="material-symbols-outlined text-[24px] text-light-primary" aria-hidden="true"
+            >add_photo_alternate</mat-icon
+          >
+          <span class="font-label text-[13px] font-bold text-light-on-surface">
+            Scegli una o più foto dal dispositivo
+          </span>
+          <span class="font-body text-[11px] text-light-on-surface-variant">
+            Nessun ridimensionamento: salvate in qualità originale (max 25 MB/foto)
+          </span>
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            class="sr-only"
+            [disabled]="isUploadingBatch()"
+            (change)="onFilesSelected($event)"
+          />
+        </label>
+
+        @if (uploadQueue().length > 0) {
+          <ul class="flex flex-col gap-2 max-h-56 overflow-y-auto pr-1">
+            @for (item of uploadQueue(); track item.localId) {
+              <li
+                class="flex items-center gap-3 p-2 rounded-[14px] bg-light-surface-container-low border border-light-outline-variant"
+              >
+                <img
+                  [src]="item.previewUrl"
+                  [alt]="item.file.name"
+                  class="w-12 h-12 rounded-[10px] object-cover shrink-0 bg-light-surface-container"
+                />
+                <div class="flex-1 min-w-0 flex flex-col gap-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-label text-[12px] font-bold text-light-on-surface truncate">
+                      {{ item.file.name }}
+                    </span>
+                    <span class="font-mono text-[11px] text-light-on-surface-variant shrink-0">
+                      {{ item.sizeLabel }}
+                    </span>
+                  </div>
+
+                  @if (item.status === 'uploading') {
+                    <div class="w-full h-1.5 rounded-full bg-light-surface-container overflow-hidden">
+                      <div
+                        class="h-full bg-light-primary transition-all duration-150"
+                        [style.width.%]="item.progress"
+                      ></div>
+                    </div>
+                  } @else if (item.status === 'done') {
+                    <span class="inline-flex items-center gap-1 font-label text-[11px] font-bold text-light-tertiary">
+                      <mat-icon class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</mat-icon>
+                      <span>Salvata nel collage</span>
+                    </span>
+                  } @else if (item.status === 'error') {
+                    <span class="font-body text-[11px] font-bold text-light-error">
+                      {{ item.errorText }}
+                    </span>
+                  } @else {
+                    <span class="font-body text-[11px] text-light-on-surface-variant">
+                      Pronta per il caricamento
+                    </span>
+                  }
+                </div>
+
+                @if (!isUploadingBatch() && item.status !== 'done') {
+                  <button
+                    type="button"
+                    (click)="removeQueueItem(item.localId)"
+                    aria-label="Rimuovi foto dalla coda"
+                    class="w-8 h-8 rounded-full flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container cursor-pointer shrink-0"
+                  >
+                    <mat-icon class="material-symbols-outlined text-[16px]" aria-hidden="true">close</mat-icon>
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </div>
+
+      @if (uploadError(); as errMsg) {
+        <p class="font-body text-[12px] font-bold text-light-error">
+          {{ errMsg }}
+        </p>
+      }
+
+      <button
+        type="submit"
+        [disabled]="isUploadingBatch() || pendingCount() === 0"
+        class="w-full inline-flex items-center justify-center gap-2 min-h-[48px] rounded-full bg-light-primary text-light-on-primary font-label text-[14px] font-bold hover:bg-light-primary-container transition-colors cursor-pointer disabled:opacity-50"
+      >
+        <mat-icon
+          class="material-symbols-outlined text-[18px]"
+          [class.animate-spin]="isUploadingBatch()"
+          aria-hidden="true"
+        >
+          {{ isUploadingBatch() ? 'progress_activity' : 'cloud_upload' }}
+        </mat-icon>
+        <span>
+          {{
+            isUploadingBatch()
+              ? 'Caricamento in corso... (' + uploadedCount() + '/' + uploadQueue().length + ')'
+              : pendingCount() > 1
+                ? 'Carica ' + pendingCount() + ' foto nel collage'
+                : 'Carica foto nel collage'
+          }}
+        </span>
+      </button>
+    </form>
+  </div>
+}
+
+@if (activePhoto(); as photo) {
+  <div
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="lightbox-photo-title"
+    class="fixed inset-0 z-50 flex items-center justify-center p-3 md:p-6"
+  >
+    <button
+      type="button"
+      aria-label="Chiudi anteprima"
+      (click)="closeLightbox()"
+      class="fixed inset-0 bg-black/80 backdrop-blur-[2px] cursor-default"
+    ></button>
+
+    <div
+      class="relative z-10 w-full max-w-3xl rounded-[24px] bg-light-surface-container-lowest border border-light-outline-variant p-3 md:p-4 shadow-xl flex flex-col gap-3 max-h-[92vh] animate-sheet-enter"
+    >
+      <div class="flex items-center justify-between gap-2 px-1">
+        <div class="min-w-0">
+          <h3
+            id="lightbox-photo-title"
+            class="font-headline text-[18px] leading-[22px] font-bold text-light-on-surface truncate"
+          >
+            {{ photo.authorName }}
+            <span class="font-mono text-[13px] font-bold text-light-primary">
+              #{{ photo.sequence }}
+            </span>
+          </h3>
+          @if (familyTitleFor(photo) && familyTitleFor(photo) !== photo.authorName) {
+            <span class="font-body text-[12px] text-light-on-surface-variant">
+              {{ familyTitleFor(photo) }}
+            </span>
+          }
+        </div>
+        <button
+          type="button"
+          (click)="closeLightbox()"
+          aria-label="Chiudi"
+          class="w-9 h-9 rounded-full bg-light-surface-container text-light-on-surface flex items-center justify-center cursor-pointer shrink-0"
+        >
+          <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true">close</mat-icon>
+        </button>
+      </div>
+
+      <div class="relative w-full flex-1 min-h-0 flex items-center justify-center rounded-[16px] bg-black/5 overflow-hidden">
+        <img
+          [src]="activeDisplayUrl()"
+          [alt]="photo.caption || ('Ricordo di ' + photo.authorName)"
+          referrerpolicy="no-referrer"
+          class="max-h-[60vh] w-auto max-w-full object-contain rounded-[12px]"
+        />
+
+        @if (filteredPhotos().length > 1) {
+          <button
+            type="button"
+            (click)="showPrevPhoto()"
+            aria-label="Foto precedente"
+            class="absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-light-surface-container-lowest/90 text-light-on-surface border border-light-outline-variant shadow-md flex items-center justify-center cursor-pointer hover:bg-light-surface-container"
+          >
+            <mat-icon class="material-symbols-outlined text-[22px]" aria-hidden="true"
+              >chevron_left</mat-icon
+            >
+          </button>
+
+          <button
+            type="button"
+            (click)="showNextPhoto()"
+            aria-label="Foto successiva"
+            class="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-light-surface-container-lowest/90 text-light-on-surface border border-light-outline-variant shadow-md flex items-center justify-center cursor-pointer hover:bg-light-surface-container"
+          >
+            <mat-icon class="material-symbols-outlined text-[22px]" aria-hidden="true"
+              >chevron_right</mat-icon
+            >
+          </button>
+        }
+      </div>
+
+      @if (photo.caption) {
+        <p class="font-body text-[14px] leading-[20px] text-light-on-surface text-center px-2">
+          “{{ photo.caption }}”
+        </p>
+      }
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-light-outline-variant">
+        <span class="font-mono text-[11px] text-light-on-surface-variant">
+          @if (photo.width && photo.height) {
+            Originale {{ photo.width }} × {{ photo.height }} px
+          } @else {
+            File originale
+          }
+        </span>
+
+        <div class="flex flex-wrap items-center gap-2">
+          @if (store.canDeletePhoto(photo)) {
+            <button
+              type="button"
+              (click)="removeActivePhoto()"
+              class="inline-flex items-center gap-1 px-3.5 min-h-[40px] rounded-full font-label text-[12px] font-bold cursor-pointer transition-colors"
+              [class.bg-light-surface-container]="confirmDeleteId() !== photo.id"
+              [class.text-light-on-surface-variant]="confirmDeleteId() !== photo.id"
+              [class.hover:text-light-error]="confirmDeleteId() !== photo.id"
+              [class.bg-light-error-container]="confirmDeleteId() === photo.id"
+              [class.text-light-on-error-container]="confirmDeleteId() === photo.id"
+            >
+              <mat-icon class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</mat-icon>
+              <span>{{ confirmDeleteId() === photo.id ? 'Conferma rimozione' : 'Rimuovi' }}</span>
+            </button>
+          }
+
+          <a
+            [href]="photo.downloadUrl || photo.originalUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 px-4 min-h-[40px] rounded-full bg-light-primary text-light-on-primary font-label text-[12px] font-bold hover:bg-light-primary-container"
+          >
+            <mat-icon class="material-symbols-outlined text-[16px]" aria-hidden="true"
+              >download</mat-icon
+            >
+            <span>Scarica originale</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+}

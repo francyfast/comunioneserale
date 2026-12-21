@@ -28,10 +28,12 @@ import {
   testFirestoreConnection,
 } from './firebase';
 import {
+  EventPhoto,
   FIELD_LIMITS,
   Family,
   FamilyUpdate,
   FamilyWithStats,
+  NewEventPhotoInput,
   OperationType,
   Participant,
   ParticipantDetailsUpdate,
@@ -78,9 +80,12 @@ export class ComunioneStore {
   // Strictly populated from centralized Firestore listeners (no localStorage, no local fallback)
   readonly families = signal<Family[]>([]);
   readonly participants = signal<Participant[]>([]);
+  readonly photos = signal<EventPhoto[]>([]);
+  readonly photosError = signal<string | null>(null);
 
   private unsubFamilies: Unsubscribe | null = null;
   private unsubParticipants: Unsubscribe | null = null;
+  private unsubPhotos: Unsubscribe | null = null;
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
 
   private readonly actorId = computed(() =>
@@ -268,6 +273,10 @@ export class ComunioneStore {
       this.unsubParticipants();
       this.unsubParticipants = null;
     }
+    if (this.unsubPhotos) {
+      this.unsubPhotos();
+      this.unsubPhotos = null;
+    }
   }
 
   private extractErrorCode(error: unknown): string {
@@ -405,6 +414,62 @@ export class ComunioneStore {
         this.isLoadingCloud.set(false);
         this.cloudError.set('Errore nella sincronizzazione dei partecipanti.');
         this.logHandledError(error, OperationType.LIST, participantsPath);
+      },
+    );
+
+    const photosPath = `events/${SHARED_EVENT_ID}/photos`;
+    const photosQuery = query(
+      collection(db, photosPath),
+      where('eventId', '==', SHARED_EVENT_ID),
+      limit(500),
+    );
+
+    this.photosError.set(null);
+    this.unsubPhotos = onSnapshot(
+      photosQuery,
+      (snapshot) => {
+        const list: EventPhoto[] = snapshot.docs.map((d) => {
+          const data = d.data();
+          const created = data['createdAt'] as { toMillis?: () => number } | undefined;
+          const createdAtMs =
+            created && typeof created.toMillis === 'function'
+              ? created.toMillis()
+              : Number(data['createdAtMs'] ?? 0);
+          return {
+            id: String(data['id'] ?? d.id),
+            eventId: String(data['eventId'] ?? SHARED_EVENT_ID),
+            familyId: String(data['familyId'] ?? ''),
+            participantId: String(data['participantId'] ?? ''),
+            authorName: String(data['authorName'] ?? ''),
+            subjectKey: String(data['subjectKey'] ?? ''),
+            sequence: Number(data['sequence'] ?? 1),
+            originalUrl: String(data['originalUrl'] ?? ''),
+            thumbUrl: String(data['thumbUrl'] ?? data['originalUrl'] ?? ''),
+            downloadUrl: String(data['downloadUrl'] ?? data['originalUrl'] ?? ''),
+            publicId: String(data['publicId'] ?? ''),
+            caption: String(data['caption'] ?? ''),
+            width: Number(data['width'] ?? 0),
+            height: Number(data['height'] ?? 0),
+            createdBy: String(data['createdBy'] ?? ''),
+            createdAtMs,
+          };
+        });
+        this.photos.set(
+          list.sort((a, b) => {
+            if (b.createdAtMs !== a.createdAtMs) return b.createdAtMs - a.createdAtMs;
+            return b.sequence - a.sequence;
+          }),
+        );
+        this.photosError.set(null);
+      },
+      (error) => {
+        const code = this.extractErrorCode(error);
+        this.photosError.set(
+          code === 'permission-denied'
+            ? 'Aggiorna le regole Firestore su comunionedb per abilitare la galleria foto.'
+            : 'Errore nella sincronizzazione delle foto ricordo.',
+        );
+        this.logHandledError(error, OperationType.LIST, photosPath);
       },
     );
   }
@@ -907,6 +972,82 @@ export class ComunioneStore {
       }
     }
     this.showToast('Partecipante rimosso', 'info');
+  }
+
+  canDeletePhoto(photo: EventPhoto): boolean {
+    if (this.isAdmin()) return true;
+    if (!photo.familyId) return false;
+    const fam = this.families().find((f) => f.id === photo.familyId);
+    return this.hasValidFamilyLink(fam);
+  }
+
+  getNextPhotoSequence(subjectKey: string): number {
+    const normalized = subjectKey.trim().toLowerCase();
+    const maxSeq = this.photos()
+      .filter((p) => p.subjectKey.trim().toLowerCase() === normalized)
+      .reduce((max, p) => Math.max(max, p.sequence), 0);
+    return maxSeq + 1;
+  }
+
+  async addEventPhoto(input: NewEventPhotoInput): Promise<boolean> {
+    if (!this.eventExists()) {
+      this.showToast('Database online non ancora pronto', 'error');
+      return false;
+    }
+
+    const photoId = generateUuid();
+    const actor = this.isAdmin()
+      ? 'admin-ui'
+      : input.familyId
+        ? 'family-link'
+        : 'guest';
+    const path = `events/${SHARED_EVENT_ID}/photos/${photoId}`;
+
+    try {
+      await setDoc(doc(db, 'events', SHARED_EVENT_ID, 'photos', photoId), {
+        id: photoId,
+        eventId: SHARED_EVENT_ID,
+        familyId: input.familyId,
+        participantId: input.participantId,
+        authorName: input.authorName.trim().slice(0, FIELD_LIMITS.photoAuthorMax),
+        subjectKey: input.subjectKey.trim().toLowerCase().slice(0, 128),
+        sequence: Math.max(1, Math.round(input.sequence)),
+        originalUrl: input.originalUrl.slice(0, FIELD_LIMITS.photoExternalUrlMax),
+        thumbUrl: input.thumbUrl.slice(0, FIELD_LIMITS.photoExternalUrlMax),
+        downloadUrl: input.downloadUrl.slice(0, FIELD_LIMITS.photoExternalUrlMax),
+        publicId: input.publicId.slice(0, FIELD_LIMITS.photoPublicIdMax),
+        caption: input.caption.trim().slice(0, FIELD_LIMITS.photoCaptionMax),
+        width: Math.max(0, Math.round(input.width)),
+        height: Math.max(0, Math.round(input.height)),
+        createdBy: actor,
+        createdAt: serverTimestamp(),
+      });
+      return true;
+    } catch (error) {
+      const code = this.extractErrorCode(error);
+      this.showToast(
+        code === 'permission-denied'
+          ? 'Permesso negato: aggiorna le regole Firestore su comunionedb per salvare le foto'
+          : 'Errore nel salvataggio del riferimento foto',
+        'error',
+      );
+      this.logHandledError(error, OperationType.CREATE, path);
+      return false;
+    }
+  }
+
+  async deleteEventPhoto(photo: EventPhoto): Promise<boolean> {
+    if (!this.canDeletePhoto(photo) || !this.eventExists()) return false;
+    const path = `events/${SHARED_EVENT_ID}/photos/${photo.id}`;
+    try {
+      await deleteDoc(doc(db, 'events', SHARED_EVENT_ID, 'photos', photo.id));
+      this.showToast('Foto rimossa dal collage', 'info');
+      return true;
+    } catch (error) {
+      this.showToast('Errore nella rimozione della foto', 'error');
+      this.logHandledError(error, OperationType.DELETE, path);
+      return false;
+    }
   }
 
   showToast(text: string, tone: ToastMessage['tone'] = 'info'): void {

@@ -72,6 +72,17 @@
 
         <div class="flex flex-wrap items-center justify-center lg:justify-start gap-2 pt-1">
           <a
+            routerLink="/ricordi"
+            [queryParams]="store.activeTokenKey() ? { key: store.activeTokenKey() } : null"
+            class="inline-flex items-center gap-1.5 px-4 min-h-[40px] rounded-full bg-light-tertiary text-light-on-tertiary hover:brightness-95 font-label text-[13px] font-bold shadow-sm transition-all whitespace-nowrap"
+          >
+            <mat-icon class="material-symbols-outlined text-[17px]" aria-hidden="true"
+              >add_a_photo</mat-icon
+            >
+            <span>Una foto, un ricordo</span>
+          </a>
+
+          <a
             href="#posizione"
             class="inline-flex items-center gap-1.5 px-4 min-h-[40px] rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-primary hover:border-light-primary font-label text-[13px] font-bold shadow-sm transition-colors whitespace-nowrap"
           >
@@ -409,6 +420,46 @@
         }
       </section>
     }
+
+    <section
+      class="rounded-[24px] bg-light-surface-container-lowest border border-light-outline-variant p-4 md:p-6 shadow-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+    >
+      <div class="flex items-start gap-3">
+        <div
+          class="w-11 h-11 rounded-full bg-light-tertiary/15 text-light-tertiary flex items-center justify-center shrink-0"
+        >
+          <mat-icon class="material-symbols-outlined text-[22px]" aria-hidden="true"
+            >photo_library</mat-icon
+          >
+        </div>
+        <div class="flex flex-col gap-0.5">
+          <span class="font-label text-[12px] font-bold text-light-tertiary">
+            Album condiviso
+          </span>
+          <h2 class="font-headline text-[22px] leading-[28px] font-bold text-light-on-surface">
+            Una foto, un ricordo
+          </h2>
+          <p class="font-body text-[14px] text-light-on-surface-variant">
+            @if (store.photos().length > 0) {
+              {{ store.photos().length }} {{ store.photos().length === 1 ? 'foto condivisa' : 'foto condivise' }} in qualità originale nel collage della giornata.
+            } @else {
+              Condividi gli scatti più belli della giornata in qualità originale nel collage unico dell'evento.
+            }
+          </p>
+        </div>
+      </div>
+
+      <a
+        routerLink="/ricordi"
+        [queryParams]="store.activeTokenKey() ? { key: store.activeTokenKey() } : null"
+        class="inline-flex items-center justify-center gap-1.5 px-5 min-h-[44px] rounded-full bg-light-tertiary text-light-on-tertiary font-label text-[13px] font-bold hover:brightness-95 transition-all whitespace-nowrap shrink-0"
+      >
+        <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true"
+          >add_a_photo</mat-icon
+        >
+        <span>Apri album</span>
+      </a>
+    </section>
 
     <section
       id="posizione"
