@@ -15,6 +15,7 @@ import {
 } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { combineLatest } from 'rxjs';
 import { ComunioneStore } from '../../comunione-store';
 import { compressImageFile, getInitials } from '../../image-utils';
 import {
@@ -39,16 +40,24 @@ export class FamilyDetail {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly familyId = signal('conti');
+  protected readonly familyId = signal('');
   protected readonly photoFailed = signal(false);
   protected readonly failedAvatars = signal<Record<string, boolean>>({});
   protected readonly standardIntolerances = STANDARD_INTOLERANCES;
   protected readonly fieldLimits = FIELD_LIMITS;
 
-  protected readonly family = computed(
+  protected readonly family = computed(() =>
+    this.store.getFamilyById(this.familyId()),
+  );
+
+  protected readonly canEdit = computed(() =>
+    this.store.canEditFamily(this.family()),
+  );
+
+  protected readonly isFamilyLinkMode = computed(
     () =>
-      this.store.getFamilyById(this.familyId()) ??
-      this.store.familiesWithStats()[0],
+      !this.store.isAdmin() &&
+      this.store.hasValidFamilyLink(this.family()),
   );
 
   protected readonly tree = computed<ParticipantNode[]>(() => {
@@ -56,6 +65,23 @@ export class FamilyDetail {
     if (!fam) return [];
     return this.store.getParticipantTree(fam.id);
   });
+
+  // Admin shareable family link modal state
+  protected readonly shareModalOpen = signal(false);
+  protected readonly isGeneratingLink = signal(false);
+  protected readonly shareUrl = computed(() => {
+    const fam = this.family();
+    return fam ? this.store.getFamilyShareUrl(fam) : '';
+  });
+  protected readonly whatsAppShareUrl = computed(() => {
+    const fam = this.family();
+    const url = this.shareUrl();
+    if (!fam || !url) return '';
+    const msg = `Ciao! Qui puoi confermare la partecipazione e le preferenze per la famiglia ${fam.title}: ${url}`;
+    return `https://wa.me/?text=${encodeURIComponent(msg)}`;
+  });
+  protected readonly canNativeShare =
+    typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
   // Participant detail / edit modal state
   protected readonly activeParticipant = signal<Participant | null>(null);
@@ -121,17 +147,23 @@ export class FamilyDetail {
   protected readonly confirmDeleteId = signal<string | null>(null);
 
   constructor() {
-    this.route.paramMap
+    combineLatest([this.route.paramMap, this.route.queryParamMap])
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((params) => {
-        const fam = params.get('famId') || 'conti';
-        this.familyId.set(fam);
+      .subscribe(([params, queryParams]) => {
+        const famId = params.get('famId') || '';
+        const key = queryParams.get('key') || '';
+        this.familyId.set(famId);
         this.photoFailed.set(false);
+        if (famId && key) {
+          this.store.registerFamilyKey(famId, key);
+        }
       });
   }
 
   protected onEscape(): void {
-    if (this.editFamilyModalOpen()) {
+    if (this.shareModalOpen()) {
+      this.closeShareModal();
+    } else if (this.editFamilyModalOpen()) {
       this.closeEditFamilyModal();
     } else if (this.addModalOpen()) {
       this.closeAddModal();
@@ -148,9 +180,67 @@ export class FamilyDetail {
     this.failedAvatars.update((prev) => ({ ...prev, [participantId]: true }));
   }
 
+  protected async openShareModal(): Promise<void> {
+    const fam = this.family();
+    if (!fam || !this.store.isAdmin()) return;
+    this.shareModalOpen.set(true);
+    if (!fam.editToken) {
+      this.isGeneratingLink.set(true);
+      try {
+        await this.store.ensureFamilyEditToken(fam.id, false);
+      } finally {
+        this.isGeneratingLink.set(false);
+      }
+    }
+  }
+
+  protected closeShareModal(): void {
+    this.shareModalOpen.set(false);
+  }
+
+  protected async regenerateShareLink(): Promise<void> {
+    const fam = this.family();
+    if (!fam || !this.store.isAdmin() || this.isGeneratingLink()) return;
+    this.isGeneratingLink.set(true);
+    try {
+      await this.store.ensureFamilyEditToken(fam.id, true);
+    } finally {
+      this.isGeneratingLink.set(false);
+    }
+  }
+
+  protected async copyShareLink(): Promise<void> {
+    const url = this.shareUrl();
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      this.store.showToast('Link copiato negli appunti', 'success');
+    } catch {
+      this.store.showToast(
+        'Copia manuale: seleziona il link qui sopra',
+        'info',
+      );
+    }
+  }
+
+  protected async nativeShareLink(): Promise<void> {
+    const fam = this.family();
+    const url = this.shareUrl();
+    if (!fam || !url || !this.canNativeShare) return;
+    try {
+      await navigator.share({
+        title: `Prima Comunione - ${fam.title}`,
+        text: `Conferma la partecipazione e le preferenze per la famiglia ${fam.title}:`,
+        url,
+      });
+    } catch {
+      // User dismissed share sheet
+    }
+  }
+
   protected setAttendance(participant: Participant, attending: boolean): void {
     const fam = this.family();
-    if (!fam || participant.attending === attending) return;
+    if (!fam || !this.canEdit() || participant.attending === attending) return;
     void this.store.toggleAttendance(fam.id, participant.id, attending);
   }
 
@@ -177,6 +267,12 @@ export class FamilyDetail {
       otherIntolerances: extras.join(', '),
       notes: participant.notes,
     });
+
+    if (this.canEdit()) {
+      this.detailForm.enable({ emitEvent: false });
+    } else {
+      this.detailForm.disable({ emitEvent: false });
+    }
   }
 
   protected closeDetailModal(): void {
@@ -186,6 +282,7 @@ export class FamilyDetail {
   }
 
   protected async onParticipantPhotoSelected(event: Event): Promise<void> {
+    if (!this.store.isAdmin()) return;
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     input.value = '';
@@ -213,6 +310,7 @@ export class FamilyDetail {
   }
 
   protected applyParticipantPhotoUrl(): void {
+    if (!this.store.isAdmin()) return;
     const url = this.detailForm.controls.photoUrlInput.value.trim();
     if (!url) return;
     if (!url.startsWith('https://')) {
@@ -224,6 +322,7 @@ export class FamilyDetail {
   }
 
   protected clearParticipantPhoto(): void {
+    if (!this.store.isAdmin()) return;
     this.participantPhotoDraft.set('');
     this.detailForm.controls.photoUrlInput.setValue('');
     this.participantPhotoError.set(null);
@@ -234,6 +333,7 @@ export class FamilyDetail {
   }
 
   protected toggleIntolerance(item: string, event: Event): void {
+    if (!this.canEdit()) return;
     const checked = (event.target as HTMLInputElement).checked;
     this.selectedIntolerances.update((current) => {
       if (checked) {
@@ -246,7 +346,9 @@ export class FamilyDetail {
   protected async saveDetails(): Promise<void> {
     const participant = this.activeParticipant();
     const fam = this.family();
-    if (!participant || !fam || this.isSavingParticipant()) return;
+    if (!participant || !fam || !this.canEdit() || this.isSavingParticipant()) {
+      return;
+    }
 
     this.isSavingParticipant.set(true);
     try {
@@ -291,7 +393,7 @@ export class FamilyDetail {
   protected async removeActiveParticipant(): Promise<void> {
     const participant = this.activeParticipant();
     const fam = this.family();
-    if (!participant || !fam) return;
+    if (!participant || !fam || !this.store.isAdmin()) return;
 
     if (this.confirmDeleteId() !== participant.id) {
       this.confirmDeleteId.set(participant.id);
@@ -303,6 +405,7 @@ export class FamilyDetail {
   }
 
   protected openAddModal(parent: Participant | null): void {
+    if (!this.canEdit()) return;
     this.addParent.set(parent);
     this.addForm.reset({ name: '' });
     this.addModalOpen.set(true);
@@ -316,7 +419,7 @@ export class FamilyDetail {
   protected async confirmAddParticipant(): Promise<void> {
     const fam = this.family();
     const name = this.addForm.controls.name.value.trim();
-    if (!fam || !name || this.isAddingParticipant()) return;
+    if (!fam || !name || !this.canEdit() || this.isAddingParticipant()) return;
 
     this.isAddingParticipant.set(true);
     try {

@@ -69,8 +69,8 @@ service cloud.firestore {
           'tilt', 'staggered', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'
         ]) &&
         data.keys().hasOnly([
-          'id', 'eventId', 'title', 'photoUrl', 'searchKeywords', 'sortOrder',
-          'tilt', 'staggered', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'
+          'id', 'eventId', 'title', 'photoUrl', 'searchKeywords', 'editToken',
+          'sortOrder', 'tilt', 'staggered', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'
         ]) &&
         isValidId(data.id) &&
         isValidId(data.eventId) &&
@@ -78,6 +78,7 @@ service cloud.firestore {
         data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
         isValidPhotoUrl(data.photoUrl, 350000) &&
         data.searchKeywords is string && data.searchKeywords.size() <= 300 &&
+        (!('editToken' in data) || data.editToken == '' || isValidId(data.editToken)) &&
         data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
         data.tilt in ['-rotate-2', '-rotate-1', 'rotate-1', 'rotate-2'] &&
         data.staggered is bool &&
@@ -177,7 +178,7 @@ service cloud.firestore {
           incoming().updatedAt == request.time &&
           isSharedEvent(eventId) &&
           incoming().diff(existing()).affectedKeys().hasOnly([
-            'title', 'photoUrl', 'searchKeywords', 'sortOrder',
+            'title', 'photoUrl', 'searchKeywords', 'editToken', 'sortOrder',
             'tilt', 'staggered', 'updatedBy', 'updatedAt'
           ]);
 
@@ -207,7 +208,11 @@ service cloud.firestore {
           incoming().createdAt == request.time &&
           incoming().updatedAt == request.time &&
           isSharedEvent(eventId) &&
-          exists(/databases/$(database)/documents/events/$(eventId)/families/$(incoming().familyId));
+          exists(/databases/$(database)/documents/events/$(eventId)/families/$(incoming().familyId)) &&
+          (
+            incoming().parentId == '' ||
+            exists(/databases/$(database)/documents/events/$(eventId)/participants/$(incoming().parentId))
+          );
 
         allow update: if isPublicSharedEventId(eventId) &&
           isValidId(eventId) &&

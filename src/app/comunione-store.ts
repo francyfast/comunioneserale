@@ -38,6 +38,7 @@ import {
   ParticipantNode,
   SHARED_EVENT_ID,
   TiltPreset,
+  generateUuid,
 } from './models';
 import { SEED_FAMILIES, SEED_PARTICIPANTS } from './seed-data';
 
@@ -67,10 +68,11 @@ export class ComunioneStore {
   readonly cloudError = signal<string | null>(null);
   readonly toast = signal<ToastMessage | null>(null);
 
-  // In-memory UI-only admin state (no localStorage, no login)
+  // In-memory UI-only admin & per-family link-key state (zero localStorage)
   readonly isAdmin = signal(false);
   readonly adminModalOpen = signal(false);
   readonly adminError = signal<string | null>(null);
+  readonly unlockedFamilyKeys = signal<Record<string, string>>({});
 
   // Strictly populated from centralized Firestore listeners (no localStorage, no local fallback)
   readonly families = signal<Family[]>([]);
@@ -81,7 +83,7 @@ export class ComunioneStore {
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
 
   private readonly actorId = computed(() =>
-    this.isAdmin() ? 'admin-ui' : 'public-guest',
+    this.isAdmin() ? 'admin-ui' : 'family-link',
   );
 
   readonly familiesWithStats = computed<FamilyWithStats[]>(() => {
@@ -149,6 +151,31 @@ export class ComunioneStore {
 
     void testFirestoreConnection();
     void this.connectToCentralDatabase();
+  }
+
+  registerFamilyKey(familyId: string, key: string): void {
+    const cleanedKey = key.trim();
+    if (!familyId || !cleanedKey) return;
+    this.unlockedFamilyKeys.update((prev) => ({
+      ...prev,
+      [familyId]: cleanedKey,
+    }));
+  }
+
+  hasValidFamilyLink(family: Family | undefined): boolean {
+    if (!family || !family.editToken) return false;
+    return this.unlockedFamilyKeys()[family.id] === family.editToken;
+  }
+
+  canEditFamily(family: Family | undefined): boolean {
+    if (!family) return false;
+    return this.isAdmin() || this.hasValidFamilyLink(family);
+  }
+
+  getFamilyShareUrl(family: Family): string {
+    if (!family.editToken) return '';
+    const origin = this.isBrowser ? window.location.origin : '';
+    return `${origin}/nucleo/${encodeURIComponent(family.id)}?key=${encodeURIComponent(family.editToken)}`;
   }
 
   getFamilyById(familyId: string): FamilyWithStats | undefined {
@@ -301,6 +328,7 @@ export class ComunioneStore {
             title: String(data['title'] ?? ''),
             photoUrl: String(data['photoUrl'] ?? ''),
             searchKeywords: String(data['searchKeywords'] ?? ''),
+            editToken: String(data['editToken'] ?? ''),
             sortOrder: Number(data['sortOrder'] ?? 0),
             tilt: (data['tilt'] as Family['tilt']) ?? '-rotate-1',
             staggered: Boolean(data['staggered']),
@@ -379,11 +407,14 @@ export class ComunioneStore {
         updatedAt: serverTimestamp(),
       });
 
+      const famIdMap = new Map<string, string>();
       const famBatch = writeBatch(db);
       for (const fam of SEED_FAMILIES) {
-        const famRef = doc(db, 'events', SHARED_EVENT_ID, 'families', fam.id);
+        const uuid = generateUuid();
+        famIdMap.set(fam.id, uuid);
+        const famRef = doc(db, 'events', SHARED_EVENT_ID, 'families', uuid);
         famBatch.set(famRef, {
-          id: fam.id,
+          id: uuid,
           eventId: SHARED_EVENT_ID,
           title: fam.title.slice(0, FIELD_LIMITS.familyTitleMax),
           photoUrl: fam.photoUrl.slice(0, FIELD_LIMITS.familyPhotoMax),
@@ -391,6 +422,7 @@ export class ComunioneStore {
             0,
             FIELD_LIMITS.searchKeywordsMax,
           ),
+          editToken: generateUuid(),
           sortOrder: Math.max(0, Math.round(fam.sortOrder)),
           tilt: fam.tilt,
           staggered: fam.staggered,
@@ -402,20 +434,30 @@ export class ComunioneStore {
       }
       await famBatch.commit();
 
+      const partIdMap = new Map<string, string>();
+      for (const p of SEED_PARTICIPANTS) {
+        partIdMap.set(p.id, generateUuid());
+      }
+
       const partBatch = writeBatch(db);
       for (const p of SEED_PARTICIPANTS) {
+        const uuid = partIdMap.get(p.id)!;
+        const mappedFamilyId = famIdMap.get(p.familyId) ?? p.familyId;
+        const mappedParentId = p.parentId
+          ? (partIdMap.get(p.parentId) ?? '')
+          : '';
         const partRef = doc(
           db,
           'events',
           SHARED_EVENT_ID,
           'participants',
-          p.id,
+          uuid,
         );
         partBatch.set(partRef, {
-          id: p.id,
+          id: uuid,
           eventId: SHARED_EVENT_ID,
-          familyId: p.familyId,
-          parentId: p.parentId,
+          familyId: mappedFamilyId,
+          parentId: mappedParentId,
           name: p.name.slice(0, FIELD_LIMITS.participantNameMax),
           attending: p.attending,
           isChild: p.isChild,
@@ -449,6 +491,50 @@ export class ComunioneStore {
     }
   }
 
+  async ensureFamilyEditToken(
+    familyId: string,
+    regenerate = false,
+  ): Promise<string | null> {
+    if (!this.isAdmin() || !this.eventExists()) return null;
+
+    const current = this.families().find((f) => f.id === familyId);
+    if (!current) return null;
+
+    if (!regenerate && current.editToken) {
+      return current.editToken;
+    }
+
+    const token = generateUuid();
+    const path = `events/${SHARED_EVENT_ID}/families/${familyId}`;
+    try {
+      await updateDoc(
+        doc(db, 'events', SHARED_EVENT_ID, 'families', familyId),
+        {
+          editToken: token,
+          updatedBy: this.actorId(),
+          updatedAt: serverTimestamp(),
+        },
+      );
+      this.showToast(
+        regenerate
+          ? 'Nuovo link generato (il precedente non è più valido)'
+          : 'Link di modifica generato',
+        'success',
+      );
+      return token;
+    } catch (error) {
+      const code = this.extractErrorCode(error);
+      this.showToast(
+        code === 'permission-denied'
+          ? 'Permesso negato: aggiorna le regole Firestore su comunionedb'
+          : 'Errore nella generazione del link',
+        'error',
+      );
+      this.logHandledError(error, OperationType.UPDATE, path);
+      return null;
+    }
+  }
+
   async addFamily(title: string, photoUrl = ''): Promise<boolean> {
     if (!this.isAdmin() || !this.eventExists()) return false;
 
@@ -462,7 +548,7 @@ export class ComunioneStore {
     const existing = this.families();
     const nextOrder =
       existing.reduce((max, f) => Math.max(max, f.sortOrder), -1) + 1;
-    const newId = `fam_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+    const newId = generateUuid();
     const actor = this.actorId();
     const path = `events/${SHARED_EVENT_ID}/families/${newId}`;
 
@@ -475,6 +561,7 @@ export class ComunioneStore {
         searchKeywords: trimmedTitle
           .toLowerCase()
           .slice(0, FIELD_LIMITS.searchKeywordsMax),
+        editToken: generateUuid(),
         sortOrder: nextOrder,
         tilt: TILT_ROTATION[nextOrder % TILT_ROTATION.length],
         staggered: nextOrder % 2 === 1,
@@ -582,6 +669,18 @@ export class ComunioneStore {
     }
   }
 
+  private assertCanEditFamily(familyId: string): boolean {
+    const fam = this.families().find((f) => f.id === familyId);
+    if (!this.canEditFamily(fam)) {
+      this.showToast(
+        'Sola lettura: usa il link di questa famiglia o accedi come Admin',
+        'info',
+      );
+      return false;
+    }
+    return true;
+  }
+
   async toggleAttendance(
     familyId: string,
     participantId: string,
@@ -591,6 +690,7 @@ export class ComunioneStore {
       this.showToast('Database online non ancora pronto', 'error');
       return;
     }
+    if (!this.assertCanEditFamily(familyId)) return;
 
     const path = `events/${SHARED_EVENT_ID}/participants/${participantId}`;
     try {
@@ -621,6 +721,7 @@ export class ComunioneStore {
       this.showToast('Database online non ancora pronto', 'error');
       return false;
     }
+    if (!this.assertCanEditFamily(familyId)) return false;
 
     const current = this.participants().find((p) => p.id === participantId);
     const sanitizedIntols = this.sanitizeIntolerances(details.intolerances);
@@ -634,7 +735,7 @@ export class ComunioneStore {
       updatedAt: serverTimestamp(),
     };
 
-    if (details.name !== undefined) {
+    if (this.isAdmin() && details.name !== undefined) {
       const trimmedName = details.name
         .trim()
         .slice(0, FIELD_LIMITS.participantNameMax);
@@ -644,7 +745,7 @@ export class ComunioneStore {
     }
 
     let photoChanged = false;
-    if (details.photoUrl !== undefined) {
+    if (this.isAdmin() && details.photoUrl !== undefined) {
       const cleanedPhoto = this.sanitizePhotoUrl(
         details.photoUrl,
         FIELD_LIMITS.participantPhotoMax,
@@ -686,6 +787,7 @@ export class ComunioneStore {
       this.showToast('Database online non ancora pronto', 'error');
       return false;
     }
+    if (!this.assertCanEditFamily(familyId)) return false;
 
     const trimmedName = name.trim().slice(0, FIELD_LIMITS.participantNameMax);
     if (!trimmedName) return false;
@@ -697,7 +799,7 @@ export class ComunioneStore {
       existingInFamily.reduce((max, p) => Math.max(max, p.sortOrder), -1) + 1;
 
     const actor = this.actorId();
-    const newId = `p_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+    const newId = generateUuid();
     const updatedKeywords = (
       (this.families().find((f) => f.id === familyId)?.searchKeywords ?? '') +
       ' ' +

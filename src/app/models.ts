@@ -16,12 +16,28 @@ export const EVENT_LOCATION = {
     'https://www.google.com/maps/search/?api=1&query=Agriturismo+Le+Grotte+40.9267755,14.1143808',
 } as const;
 
+export function generateUuid(): string {
+  if (
+    typeof globalThis !== 'undefined' &&
+    globalThis.crypto &&
+    typeof globalThis.crypto.randomUUID === 'function'
+  ) {
+    return globalThis.crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
 export interface Family {
   id: string;
   eventId?: string;
   title: string;
   photoUrl: string;
   searchKeywords: string;
+  editToken?: string;
   sortOrder: number;
   tilt: TiltPreset;
   staggered: boolean;

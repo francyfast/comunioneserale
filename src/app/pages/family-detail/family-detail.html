@@ -71,58 +71,94 @@
     </main>
   } @else if (family(); as currentFamily) {
     <main
-      class="flex-1 w-full max-w-md md:max-w-2xl lg:max-w-3xl mx-auto px-4 md:px-6 py-6 flex flex-col gap-6 pb-14"
+      class="flex-1 w-full max-w-md md:max-w-2xl lg:max-w-3xl mx-auto px-4 md:px-6 py-6 flex flex-col gap-5 pb-14"
     >
       <section
-        class="rounded-[20px] bg-light-surface-container-lowest border border-light-outline-variant p-4 md:p-5 shadow-sm flex items-center justify-between gap-4"
+        class="rounded-[20px] bg-light-surface-container-lowest border border-light-outline-variant p-4 md:p-5 shadow-sm flex flex-col gap-4"
       >
-        <div class="flex items-center gap-4 min-w-0">
-          <div
-            class="w-16 h-16 md:w-20 md:h-20 rounded-[14px] overflow-hidden shrink-0 border border-light-outline-variant bg-light-surface-container flex items-center justify-center"
-          >
-            @if (currentFamily.photoUrl && !photoFailed()) {
-              <img
-                [src]="currentFamily.photoUrl"
-                [alt]="'Foto nucleo familiare ' + currentFamily.title"
-                referrerpolicy="no-referrer"
-                (error)="photoFailed.set(true)"
-                class="w-full h-full object-cover"
-              />
-            } @else {
-              <mat-icon
-                class="material-symbols-outlined text-[28px] text-light-on-surface-variant"
-                aria-hidden="true"
-                >groups</mat-icon
+        <div class="flex items-center justify-between gap-4">
+          <div class="flex items-center gap-4 min-w-0">
+            <div
+              class="w-16 h-16 md:w-20 md:h-20 rounded-[14px] overflow-hidden shrink-0 border border-light-outline-variant bg-light-surface-container flex items-center justify-center"
+            >
+              @if (currentFamily.photoUrl && !photoFailed()) {
+                <img
+                  [src]="currentFamily.photoUrl"
+                  [alt]="'Foto nucleo familiare ' + currentFamily.title"
+                  referrerpolicy="no-referrer"
+                  (error)="photoFailed.set(true)"
+                  class="w-full h-full object-cover"
+                />
+              } @else {
+                <mat-icon
+                  class="material-symbols-outlined text-[28px] text-light-on-surface-variant"
+                  aria-hidden="true"
+                  >groups</mat-icon
+                >
+              }
+            </div>
+            <div class="flex flex-col gap-1 min-w-0">
+              <span class="font-label text-[12px] font-bold text-light-primary"
+                >Nucleo Familiare</span
               >
-            }
-          </div>
-          <div class="flex flex-col gap-1 min-w-0">
-            <span class="font-label text-[12px] font-bold text-light-primary"
-              >Nucleo Familiare</span
-            >
-            <h1
-              class="font-headline text-[24px] md:text-[26px] leading-[30px] font-bold text-light-on-surface truncate"
-            >
-              {{ currentFamily.title }}
-            </h1>
-            <p class="font-body text-[13px] leading-[18px] text-light-on-surface-variant">
-              Scegli Sì o No accanto a ogni nome e apri Dettagli per dieta o note.
-            </p>
+              <h1
+                class="font-headline text-[24px] md:text-[26px] leading-[30px] font-bold text-light-on-surface truncate"
+              >
+                {{ currentFamily.title }}
+              </h1>
+              <p class="font-body text-[13px] leading-[18px] text-light-on-surface-variant">
+                @if (canEdit()) {
+                  Scegli Sì o No accanto a ogni nome e apri Dettagli per dieta o note.
+                } @else {
+                  Visualizzazione in sola lettura.
+                }
+              </p>
+            </div>
           </div>
         </div>
 
         @if (store.isAdmin()) {
-          <button
-            type="button"
-            (click)="openEditFamilyModal()"
-            aria-label="Modifica nucleo familiare"
-            class="inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-full bg-light-secondary-container text-light-on-secondary-container hover:brightness-95 font-label text-[12px] font-bold shrink-0 cursor-pointer"
-          >
-            <mat-icon class="material-symbols-outlined text-[16px]" aria-hidden="true"
-              >edit</mat-icon
+          <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-light-outline-variant">
+            <button
+              type="button"
+              (click)="openShareModal()"
+              class="inline-flex items-center gap-1.5 px-4 min-h-[40px] rounded-full bg-light-tertiary text-light-on-tertiary hover:brightness-95 font-label text-[13px] font-bold cursor-pointer"
             >
-            <span class="hidden sm:inline">Modifica</span>
-          </button>
+              <mat-icon class="material-symbols-outlined text-[17px]" aria-hidden="true"
+                >share</mat-icon
+              >
+              <span>{{ currentFamily.editToken ? 'Condividi link famiglia' : 'Genera link famiglia' }}</span>
+            </button>
+
+            <button
+              type="button"
+              (click)="openEditFamilyModal()"
+              class="inline-flex items-center gap-1.5 px-4 min-h-[40px] rounded-full bg-light-secondary-container text-light-on-secondary-container hover:brightness-95 font-label text-[13px] font-bold cursor-pointer"
+            >
+              <mat-icon class="material-symbols-outlined text-[17px]" aria-hidden="true"
+                >edit</mat-icon
+              >
+              <span>Modifica nome / foto</span>
+            </button>
+          </div>
+        } @else if (isFamilyLinkMode()) {
+          <div class="flex items-center gap-2 px-3.5 py-2.5 rounded-[14px] bg-light-tertiary/10 border border-light-tertiary/25 text-light-tertiary">
+            <mat-icon class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true"
+              >lock_open</mat-icon
+            >
+            <span class="font-body text-[13px] font-bold">
+              Link personale attivo: puoi modificare solo questo nucleo familiare.
+            </span>
+          </div>
+        } @else {
+          <div class="flex items-center gap-2 px-3.5 py-2.5 rounded-[14px] bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant">
+            <mat-icon class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true"
+              >lock</mat-icon
+            >
+            <span class="font-body text-[13px]">
+              Sola lettura: per modificare questo nucleo apri il link ricevuto dall'organizzatore oppure accedi come Admin.
+            </span>
+          </div>
         }
       </section>
 
@@ -176,12 +212,16 @@
                     <span class="font-label text-[12px] font-bold text-light-on-surface-variant"
                       >Partecipo:</span
                     >
-                    <div class="inline-flex rounded-full p-0.5 bg-light-surface-container border border-light-outline-variant">
+                    <div
+                      class="inline-flex rounded-full p-0.5 bg-light-surface-container border border-light-outline-variant"
+                      [class.opacity-75]="!canEdit()"
+                    >
                       <button
                         type="button"
+                        [disabled]="!canEdit()"
                         (click)="setAttendance(member, true)"
                         [attr.aria-pressed]="member.attending"
-                        class="min-h-[34px] px-3 rounded-full font-label text-[12px] font-bold transition-colors cursor-pointer"
+                        class="min-h-[34px] px-3 rounded-full font-label text-[12px] font-bold transition-colors disabled:cursor-not-allowed cursor-pointer"
                         [class.bg-light-tertiary]="member.attending"
                         [class.text-light-on-tertiary]="member.attending"
                         [class.text-light-on-surface-variant]="!member.attending"
@@ -190,9 +230,10 @@
                       </button>
                       <button
                         type="button"
+                        [disabled]="!canEdit()"
                         (click)="setAttendance(member, false)"
                         [attr.aria-pressed]="!member.attending"
-                        class="min-h-[34px] px-3 rounded-full font-label text-[12px] font-bold transition-colors cursor-pointer"
+                        class="min-h-[34px] px-3 rounded-full font-label text-[12px] font-bold transition-colors disabled:cursor-not-allowed cursor-pointer"
                         [class.bg-light-error-container]="!member.attending"
                         [class.text-light-on-error-container]="!member.attending"
                         [class.text-light-on-surface-variant]="member.attending"
@@ -242,22 +283,24 @@
                     class="inline-flex items-center gap-1 px-3 min-h-[34px] rounded-full bg-light-surface-container text-light-on-surface-variant hover:bg-light-surface-container-high font-label text-[12px] font-bold shrink-0 cursor-pointer transition-colors"
                   >
                     <mat-icon class="material-symbols-outlined text-[15px]" aria-hidden="true"
-                      >{{ store.isAdmin() ? 'edit' : 'tune' }}</mat-icon
+                      >{{ store.isAdmin() ? 'edit' : canEdit() ? 'tune' : 'visibility' }}</mat-icon
                     >
                     <span>{{ store.isAdmin() ? 'Modifica' : 'Dettagli' }}</span>
                   </button>
                 </div>
 
-                <button
-                  type="button"
-                  (click)="openAddModal(member)"
-                  class="self-start sm:ml-15 inline-flex items-center gap-1 text-light-tertiary font-label text-[12px] font-bold hover:underline min-h-[30px] cursor-pointer"
-                >
-                  <mat-icon class="material-symbols-outlined text-[15px]" aria-hidden="true"
-                    >subdirectory_arrow_right</mat-icon
+                @if (canEdit()) {
+                  <button
+                    type="button"
+                    (click)="openAddModal(member)"
+                    class="self-start sm:ml-15 inline-flex items-center gap-1 text-light-tertiary font-label text-[12px] font-bold hover:underline min-h-[30px] cursor-pointer"
                   >
-                  <span>Aggiungi ramo discendente</span>
-                </button>
+                    <mat-icon class="material-symbols-outlined text-[15px]" aria-hidden="true"
+                      >subdirectory_arrow_right</mat-icon
+                    >
+                    <span>Aggiungi ramo discendente</span>
+                  </button>
+                }
               </div>
 
               @if (member.children.length > 0) {
@@ -300,12 +343,16 @@
                           <span class="font-label text-[12px] font-bold text-light-on-surface-variant"
                             >Partecipo:</span
                           >
-                          <div class="inline-flex rounded-full p-0.5 bg-light-surface-container border border-light-outline-variant">
+                          <div
+                            class="inline-flex rounded-full p-0.5 bg-light-surface-container border border-light-outline-variant"
+                            [class.opacity-75]="!canEdit()"
+                          >
                             <button
                               type="button"
+                              [disabled]="!canEdit()"
                               (click)="setAttendance(child, true)"
                               [attr.aria-pressed]="child.attending"
-                              class="min-h-[34px] px-3 rounded-full font-label text-[12px] font-bold transition-colors cursor-pointer"
+                              class="min-h-[34px] px-3 rounded-full font-label text-[12px] font-bold transition-colors disabled:cursor-not-allowed cursor-pointer"
                               [class.bg-light-tertiary]="child.attending"
                               [class.text-light-on-tertiary]="child.attending"
                               [class.text-light-on-surface-variant]="!child.attending"
@@ -314,9 +361,10 @@
                             </button>
                             <button
                               type="button"
+                              [disabled]="!canEdit()"
                               (click)="setAttendance(child, false)"
                               [attr.aria-pressed]="!child.attending"
-                              class="min-h-[34px] px-3 rounded-full font-label text-[12px] font-bold transition-colors cursor-pointer"
+                              class="min-h-[34px] px-3 rounded-full font-label text-[12px] font-bold transition-colors disabled:cursor-not-allowed cursor-pointer"
                               [class.bg-light-error-container]="!child.attending"
                               [class.text-light-on-error-container]="!child.attending"
                               [class.text-light-on-surface-variant]="child.attending"
@@ -366,7 +414,7 @@
                           class="inline-flex items-center gap-1 px-3 min-h-[34px] rounded-full bg-light-surface-container text-light-on-surface-variant hover:bg-light-surface-container-high font-label text-[12px] font-bold shrink-0 cursor-pointer transition-colors"
                         >
                           <mat-icon class="material-symbols-outlined text-[15px]" aria-hidden="true"
-                            >{{ store.isAdmin() ? 'edit' : 'tune' }}</mat-icon
+                            >{{ store.isAdmin() ? 'edit' : canEdit() ? 'tune' : 'visibility' }}</mat-icon
                           >
                           <span>{{ store.isAdmin() ? 'Modifica' : 'Dettagli' }}</span>
                         </button>
@@ -379,18 +427,20 @@
           }
         </div>
 
-        <button
-          type="button"
-          (click)="openAddModal(null)"
-          class="w-full inline-flex items-center justify-center gap-2 px-6 min-h-[48px] rounded-full bg-light-primary text-light-on-primary shadow-sm hover:bg-light-primary-container transition-colors duration-150 cursor-pointer"
-        >
-          <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true"
-            >person_add</mat-icon
+        @if (canEdit()) {
+          <button
+            type="button"
+            (click)="openAddModal(null)"
+            class="w-full inline-flex items-center justify-center gap-2 px-6 min-h-[48px] rounded-full bg-light-primary text-light-on-primary shadow-sm hover:bg-light-primary-container transition-colors duration-150 cursor-pointer"
           >
-          <span class="font-label text-[14px] font-bold tracking-[0.2px]"
-            >Aggiungi nuovo partecipante</span
-          >
-        </button>
+            <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true"
+              >person_add</mat-icon
+            >
+            <span class="font-label text-[14px] font-bold tracking-[0.2px]"
+              >Aggiungi nuovo partecipante</span
+            >
+          </button>
+        }
       </section>
     </main>
   } @else {
@@ -407,6 +457,114 @@
     </main>
   }
 </div>
+
+@if (shareModalOpen() && family(); as fam) {
+  <div
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="share-modal-title"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4"
+  >
+    <button
+      type="button"
+      aria-label="Chiudi condivisione"
+      (click)="closeShareModal()"
+      class="fixed inset-0 bg-light-on-surface/50 backdrop-blur-[1px] cursor-default"
+    ></button>
+
+    <div
+      class="relative z-10 w-full max-w-md rounded-[28px] bg-light-surface-container-lowest border border-light-outline-variant p-6 shadow-xl flex flex-col gap-4 animate-sheet-enter"
+    >
+      <div class="flex items-center justify-between gap-2 pb-2 border-b border-light-outline-variant">
+        <div class="min-w-0">
+          <span class="font-label text-[12px] font-bold text-light-tertiary">Link personale famiglia</span>
+          <h3
+            id="share-modal-title"
+            class="font-headline text-[22px] leading-[28px] font-bold text-light-on-surface truncate"
+          >
+            {{ fam.title }}
+          </h3>
+        </div>
+        <button
+          type="button"
+          (click)="closeShareModal()"
+          aria-label="Chiudi"
+          class="w-9 h-9 rounded-full bg-light-surface-container text-light-on-surface flex items-center justify-center cursor-pointer shrink-0"
+        >
+          <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true">close</mat-icon>
+        </button>
+      </div>
+
+      <p class="font-body text-[14px] leading-[20px] text-light-on-surface-variant">
+        Chi apre questo link potrà modificare <strong>solo</strong> le conferme, le preferenze alimentari e i nomi del nucleo <strong>{{ fam.title }}</strong>.
+      </p>
+
+      @if (isGeneratingLink()) {
+        <div class="py-4 flex items-center justify-center gap-2 text-light-primary font-label text-[13px] font-bold">
+          <mat-icon class="material-symbols-outlined text-[20px] animate-spin" aria-hidden="true">progress_activity</mat-icon>
+          <span>Generazione link in corso...</span>
+        </div>
+      } @else if (shareUrl()) {
+        <input
+          type="text"
+          readonly
+          [value]="shareUrl()"
+          aria-label="Link di modifica famiglia"
+          class="w-full px-3.5 py-2.5 rounded-[12px] bg-light-surface-container-low border border-light-outline-variant font-mono text-[12px] text-light-on-surface"
+        />
+
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            (click)="copyShareLink()"
+            class="inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-full bg-light-primary text-light-on-primary font-label text-[13px] font-bold hover:bg-light-primary-container cursor-pointer"
+          >
+            <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true">content_copy</mat-icon>
+            <span>Copia link</span>
+          </button>
+
+          <a
+            [href]="whatsAppShareUrl()"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-full bg-light-tertiary text-light-on-tertiary font-label text-[13px] font-bold hover:brightness-95"
+          >
+            <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true">chat</mat-icon>
+            <span>WhatsApp</span>
+          </a>
+        </div>
+
+        @if (canNativeShare) {
+          <button
+            type="button"
+            (click)="nativeShareLink()"
+            class="w-full inline-flex items-center justify-center gap-1.5 min-h-[42px] rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-[13px] font-bold hover:brightness-95 cursor-pointer"
+          >
+            <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true">share</mat-icon>
+            <span>Condividi dal dispositivo</span>
+          </button>
+        }
+
+        <button
+          type="button"
+          (click)="regenerateShareLink()"
+          class="w-full inline-flex items-center justify-center gap-1.5 min-h-[40px] rounded-full text-light-on-surface-variant hover:text-light-primary font-label text-[12px] font-bold cursor-pointer"
+        >
+          <mat-icon class="material-symbols-outlined text-[16px]" aria-hidden="true">refresh</mat-icon>
+          <span>Rigenera nuovo link (annulla il precedente)</span>
+        </button>
+      } @else {
+        <button
+          type="button"
+          (click)="regenerateShareLink()"
+          class="w-full min-h-[44px] rounded-full bg-light-primary text-light-on-primary font-label text-[14px] font-bold cursor-pointer"
+        >
+          Genera link adesso
+        </button>
+      }
+    </div>
+  </div>
+}
 
 @if (activeParticipant(); as person) {
   <div
@@ -430,7 +588,7 @@
       >
         <div class="min-w-0">
           <span class="font-label text-[12px] font-bold text-light-primary"
-            >{{ store.isAdmin() ? 'Modifica Partecipante (Admin)' : 'Dettagli Partecipante' }}</span
+            >{{ store.isAdmin() ? 'Modifica Partecipante (Admin)' : canEdit() ? 'Dettagli Partecipante' : 'Dettagli (sola lettura)' }}</span
           >
           <h3
             id="detail-modal-title"
@@ -549,8 +707,9 @@
           <div class="grid grid-cols-2 gap-2">
             <button
               type="button"
+              [disabled]="!canEdit()"
               (click)="tempIsChild.set(false)"
-              class="min-h-[44px] px-4 rounded-full border font-label text-[14px] font-bold transition-colors duration-150 cursor-pointer"
+              class="min-h-[44px] px-4 rounded-full border font-label text-[14px] font-bold transition-colors duration-150 disabled:cursor-not-allowed cursor-pointer"
               [class.border-light-primary]="!tempIsChild()"
               [class.bg-light-primary]="!tempIsChild()"
               [class.text-light-on-primary]="!tempIsChild()"
@@ -562,8 +721,9 @@
             </button>
             <button
               type="button"
+              [disabled]="!canEdit()"
               (click)="tempIsChild.set(true)"
-              class="min-h-[44px] px-4 rounded-full border font-label text-[14px] font-bold transition-colors duration-150 cursor-pointer"
+              class="min-h-[44px] px-4 rounded-full border font-label text-[14px] font-bold transition-colors duration-150 disabled:cursor-not-allowed cursor-pointer"
               [class.border-light-primary]="tempIsChild()"
               [class.bg-light-primary]="tempIsChild()"
               [class.text-light-on-primary]="tempIsChild()"
@@ -577,7 +737,8 @@
         </div>
 
         <label
-          class="flex items-center justify-between p-4 rounded-[16px] bg-light-surface-container-low border border-light-outline-variant cursor-pointer"
+          class="flex items-center justify-between p-4 rounded-[16px] bg-light-surface-container-low border border-light-outline-variant"
+          [class.cursor-pointer]="canEdit()"
         >
           <div class="flex items-center gap-2">
             <mat-icon
@@ -593,7 +754,7 @@
             <input
               type="checkbox"
               formControlName="vegetarian"
-              class="w-5 h-5 rounded-md border-light-outline text-light-tertiary accent-light-tertiary cursor-pointer"
+              class="w-5 h-5 rounded-md border-light-outline text-light-tertiary accent-light-tertiary disabled:cursor-not-allowed cursor-pointer"
             />
             <span class="font-label text-[12px] font-bold text-light-on-surface-variant"
               >Sì</span
@@ -608,13 +769,15 @@
           <div class="grid grid-cols-2 gap-2">
             @for (item of standardIntolerances; track item) {
               <label
-                class="inline-flex items-center gap-2.5 p-2.5 min-h-[44px] rounded-[14px] bg-light-surface-container-low border border-light-outline-variant cursor-pointer"
+                class="inline-flex items-center gap-2.5 p-2.5 min-h-[44px] rounded-[14px] bg-light-surface-container-low border border-light-outline-variant"
+                [class.cursor-pointer]="canEdit()"
               >
                 <input
                   type="checkbox"
+                  [disabled]="!canEdit()"
                   [checked]="isIntoleranceSelected(item)"
                   (change)="toggleIntolerance(item, $event)"
-                  class="w-5 h-5 rounded-md border-light-outline text-light-primary accent-light-primary shrink-0 cursor-pointer"
+                  class="w-5 h-5 rounded-md border-light-outline text-light-primary accent-light-primary shrink-0 disabled:cursor-not-allowed cursor-pointer"
                 />
                 <span class="font-body text-[14px] text-light-on-surface">{{
                   item
@@ -626,7 +789,7 @@
             type="text"
             formControlName="otherIntolerances"
             placeholder="Altre intolleranze (es. crostacei, uovo...)"
-            class="w-full px-4 py-2.5 rounded-[14px] bg-light-surface-container-lowest border border-light-outline-variant font-body text-[14px] text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:border-light-primary focus:ring-2 focus:ring-light-primary/20"
+            class="w-full px-4 py-2.5 rounded-[14px] bg-light-surface-container-lowest border border-light-outline-variant font-body text-[14px] text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 disabled:bg-light-surface-container-low"
           />
         </div>
 
@@ -642,17 +805,27 @@
             formControlName="notes"
             [maxlength]="fieldLimits.notesMax"
             placeholder="Es. Seggiolone necessario, arriviamo per il pranzo..."
-            class="w-full px-4 py-2.5 rounded-[14px] bg-light-surface-container-lowest border border-light-outline-variant font-body text-[14px] text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:border-light-primary focus:ring-2 focus:ring-light-primary/20"
+            class="w-full px-4 py-2.5 rounded-[14px] bg-light-surface-container-lowest border border-light-outline-variant font-body text-[14px] text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 disabled:bg-light-surface-container-low"
           ></textarea>
         </div>
 
-        <button
-          type="submit"
-          [disabled]="isSavingParticipant() || isProcessingParticipantPhoto()"
-          class="w-full min-h-[48px] rounded-full bg-light-primary text-light-on-primary font-label text-[14px] font-bold hover:bg-light-primary-container transition-colors duration-150 cursor-pointer disabled:opacity-60"
-        >
-          {{ isSavingParticipant() ? 'Salvataggio...' : 'Salva modifiche' }}
-        </button>
+        @if (canEdit()) {
+          <button
+            type="submit"
+            [disabled]="isSavingParticipant() || isProcessingParticipantPhoto()"
+            class="w-full min-h-[48px] rounded-full bg-light-primary text-light-on-primary font-label text-[14px] font-bold hover:bg-light-primary-container transition-colors duration-150 cursor-pointer disabled:opacity-60"
+          >
+            {{ isSavingParticipant() ? 'Salvataggio...' : 'Salva modifiche' }}
+          </button>
+        } @else {
+          <button
+            type="button"
+            (click)="closeDetailModal()"
+            class="w-full min-h-[44px] rounded-full bg-light-surface-container text-light-on-surface font-label text-[14px] font-bold cursor-pointer"
+          >
+            Chiudi
+          </button>
+        }
 
         @if (store.canDeleteParticipant()) {
           <button
@@ -676,7 +849,7 @@
   </div>
 }
 
-@if (addModalOpen()) {
+@if (addModalOpen() && canEdit()) {
   <div
     role="dialog"
     aria-modal="true"
@@ -732,7 +905,7 @@
   </div>
 }
 
-@if (editFamilyModalOpen()) {
+@if (editFamilyModalOpen() && store.isAdmin()) {
   <div
     role="dialog"
     aria-modal="true"
