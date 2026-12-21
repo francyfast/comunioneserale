@@ -6,6 +6,26 @@ export interface ImageCompressOptions {
   maxChars?: number;
 }
 
+export interface LoadedImageSource {
+  dataUrl: string;
+  image: HTMLImageElement;
+  naturalWidth: number;
+  naturalHeight: number;
+}
+
+export interface ImageCropState {
+  zoom: number;
+  panX: number; // 0 = left edge, 0.5 = center, 1 = right edge
+  panY: number; // 0 = top edge, 0.5 = center, 1 = bottom edge
+}
+
+export interface CropRenderOptions {
+  outputWidth: number;
+  outputHeight: number;
+  quality?: number;
+  maxChars?: number;
+}
+
 export function getInitials(name: string): string {
   const parts = name
     .trim()
@@ -40,49 +60,76 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
-export async function compressImageFile(
-  file: File,
-  options: ImageCompressOptions,
-): Promise<string> {
+export async function loadImageFile(file: File): Promise<LoadedImageSource> {
   if (!file.type.startsWith('image/')) {
     throw new Error('Seleziona un file immagine valido (JPG, PNG o WebP).');
   }
+  const dataUrl = await readFileAsDataUrl(file);
+  const image = await loadImage(dataUrl);
+  return {
+    dataUrl,
+    image,
+    naturalWidth: image.naturalWidth || image.width,
+    naturalHeight: image.naturalHeight || image.height,
+  };
+}
 
-  const rawDataUrl = await readFileAsDataUrl(file);
-  const img = await loadImage(rawDataUrl);
+export function computeCropLayout(
+  naturalWidth: number,
+  naturalHeight: number,
+  targetWidth: number,
+  targetHeight: number,
+  crop: ImageCropState,
+): { drawW: number; drawH: number; dx: number; dy: number; slackX: number; slackY: number } {
+  const safeW = Math.max(1, naturalWidth);
+  const safeH = Math.max(1, naturalHeight);
+  const safeZoom = Math.min(3, Math.max(1, crop.zoom));
+  const safePanX = Math.min(1, Math.max(0, crop.panX));
+  const safePanY = Math.min(1, Math.max(0, crop.panY));
 
+  const baseScale = Math.max(targetWidth / safeW, targetHeight / safeH);
+  const scale = baseScale * safeZoom;
+  const drawW = safeW * scale;
+  const drawH = safeH * scale;
+  const slackX = Math.max(0, drawW - targetWidth);
+  const slackY = Math.max(0, drawH - targetHeight);
+
+  return {
+    drawW,
+    drawH,
+    dx: -slackX * safePanX,
+    dy: -slackY * safePanY,
+    slackX,
+    slackY,
+  };
+}
+
+export function renderCroppedImage(
+  source: LoadedImageSource,
+  options: CropRenderOptions,
+  crop: ImageCropState,
+): string {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   if (!ctx) {
     throw new Error('Elaborazione immagine non supportata dal browser.');
   }
 
-  let sx = 0;
-  let sy = 0;
-  let sw = img.naturalWidth || img.width;
-  let sh = img.naturalHeight || img.height;
-  let dw = options.maxWidth;
-  let dh = options.maxHeight;
+  const outW = Math.max(1, Math.round(options.outputWidth));
+  const outH = Math.max(1, Math.round(options.outputHeight));
+  const layout = computeCropLayout(
+    source.naturalWidth,
+    source.naturalHeight,
+    outW,
+    outH,
+    crop,
+  );
 
-  if (options.cropSquare) {
-    const side = Math.min(sw, sh);
-    sx = (sw - side) / 2;
-    sy = (sh - side) / 2;
-    sw = side;
-    sh = side;
-    dw = options.maxWidth;
-    dh = options.maxWidth;
-  } else {
-    const ratio = Math.min(options.maxWidth / sw, options.maxHeight / sh, 1);
-    dw = Math.max(1, Math.round(sw * ratio));
-    dh = Math.max(1, Math.round(sh * ratio));
-  }
-
-  canvas.width = dw;
-  canvas.height = dh;
+  canvas.width = outW;
+  canvas.height = outH;
   ctx.fillStyle = '#FEF9F3';
-  ctx.fillRect(0, 0, dw, dh);
-  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, dw, dh);
+  ctx.fillRect(0, 0, outW, outH);
+  ctx.drawImage(source.image, layout.dx, layout.dy, layout.drawW, layout.drawH);
 
   const maxChars = options.maxChars ?? 180000;
   let quality = options.quality ?? 0.74;
@@ -100,4 +147,42 @@ export async function compressImageFile(
   }
 
   return result;
+}
+
+export async function compressImageFile(
+  file: File,
+  options: ImageCompressOptions,
+): Promise<string> {
+  const loaded = await loadImageFile(file);
+  if (options.cropSquare) {
+    return renderCroppedImage(
+      loaded,
+      {
+        outputWidth: options.maxWidth,
+        outputHeight: options.maxWidth,
+        quality: options.quality,
+        maxChars: options.maxChars,
+      },
+      { zoom: 1, panX: 0.5, panY: 0.25 },
+    );
+  }
+
+  const ratio = Math.min(
+    options.maxWidth / loaded.naturalWidth,
+    options.maxHeight / loaded.naturalHeight,
+    1,
+  );
+  const dw = Math.max(1, Math.round(loaded.naturalWidth * ratio));
+  const dh = Math.max(1, Math.round(loaded.naturalHeight * ratio));
+
+  return renderCroppedImage(
+    loaded,
+    {
+      outputWidth: dw,
+      outputHeight: dh,
+      quality: options.quality,
+      maxChars: options.maxChars,
+    },
+    { zoom: 1, panX: 0.5, panY: 0.5 },
+  );
 }

@@ -16,7 +16,11 @@ import {
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ComunioneStore } from '../../comunione-store';
-import { compressImageFile } from '../../image-utils';
+import {
+  ImageCropper,
+  ImageCropperRequest,
+} from '../../components/image-cropper/image-cropper';
+import { loadImageFile } from '../../image-utils';
 import {
   EVENT_LOCATION,
   FIELD_LIMITS,
@@ -26,7 +30,7 @@ import {
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, ReactiveFormsModule, MatIconModule],
+  imports: [RouterLink, ReactiveFormsModule, MatIconModule, ImageCropper],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home.html',
   host: {
@@ -55,6 +59,7 @@ export class Home {
   protected readonly isProcessingPhoto = signal(false);
   protected readonly isSavingFamily = signal(false);
   protected readonly confirmDeleteFamily = signal(false);
+  protected readonly cropperRequest = signal<ImageCropperRequest | null>(null);
   protected readonly familyForm = new FormGroup({
     title: new FormControl('', {
       nonNullable: true,
@@ -113,7 +118,9 @@ export class Home {
   }
 
   protected onEscape(): void {
-    if (this.familyModalOpen()) {
+    if (this.cropperRequest()) {
+      this.cropperRequest.set(null);
+    } else if (this.familyModalOpen()) {
       this.closeFamilyModal();
     }
   }
@@ -199,15 +206,16 @@ export class Home {
     this.isProcessingPhoto.set(true);
     this.familyPhotoError.set(null);
     try {
-      const dataUrl = await compressImageFile(file, {
-        maxWidth: 640,
-        maxHeight: 420,
+      const source = await loadImageFile(file);
+      this.cropperRequest.set({
+        source,
+        title: 'Foto famiglia',
+        shape: 'rect',
+        outputWidth: 640,
+        outputHeight: 420,
         quality: 0.74,
-        cropSquare: false,
         maxChars: FIELD_LIMITS.familyPhotoMax - 5000,
       });
-      this.familyPhotoDraft.set(dataUrl);
-      this.familyForm.controls.photoUrlInput.setValue('');
     } catch (err) {
       this.familyPhotoError.set(
         err instanceof Error ? err.message : 'Errore nel caricamento foto.',
@@ -215,6 +223,17 @@ export class Home {
     } finally {
       this.isProcessingPhoto.set(false);
     }
+  }
+
+  protected onFamilyPhotoCropped(dataUrl: string): void {
+    this.familyPhotoDraft.set(dataUrl);
+    this.familyForm.controls.photoUrlInput.setValue('');
+    this.familyPhotoError.set(null);
+    this.cropperRequest.set(null);
+  }
+
+  protected onCropperCancelled(): void {
+    this.cropperRequest.set(null);
   }
 
   protected applyFamilyPhotoUrl(): void {

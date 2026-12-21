@@ -1057,3 +1057,9 @@
     </form>
   </div>
 }
+
+<app-image-cropper
+  [request]="cropperRequest()"
+  (cropped)="onCropperConfirmed($event)"
+  (cancelled)="onCropperCancelled()"
+/>

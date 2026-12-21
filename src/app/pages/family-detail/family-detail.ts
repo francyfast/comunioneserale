@@ -17,7 +17,11 @@ import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { combineLatest } from 'rxjs';
 import { ComunioneStore } from '../../comunione-store';
-import { compressImageFile, getInitials } from '../../image-utils';
+import {
+  ImageCropper,
+  ImageCropperRequest,
+} from '../../components/image-cropper/image-cropper';
+import { getInitials, loadImageFile } from '../../image-utils';
 import {
   FIELD_LIMITS,
   Participant,
@@ -27,7 +31,7 @@ import {
 
 @Component({
   selector: 'app-family-detail',
-  imports: [RouterLink, ReactiveFormsModule, MatIconModule],
+  imports: [RouterLink, ReactiveFormsModule, MatIconModule, ImageCropper],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './family-detail.html',
   host: {
@@ -146,6 +150,8 @@ export class FamilyDetail {
   });
 
   protected readonly confirmDeleteId = signal<string | null>(null);
+  protected readonly cropperRequest = signal<ImageCropperRequest | null>(null);
+  private cropperTarget: 'participant' | 'family' = 'participant';
 
   constructor() {
     combineLatest([this.route.paramMap, this.route.queryParamMap])
@@ -162,7 +168,9 @@ export class FamilyDetail {
   }
 
   protected onEscape(): void {
-    if (this.shareModalOpen()) {
+    if (this.cropperRequest()) {
+      this.onCropperCancelled();
+    } else if (this.shareModalOpen()) {
       this.closeShareModal();
     } else if (this.editFamilyModalOpen()) {
       this.closeEditFamilyModal();
@@ -294,15 +302,17 @@ export class FamilyDetail {
     this.isProcessingParticipantPhoto.set(true);
     this.participantPhotoError.set(null);
     try {
-      const dataUrl = await compressImageFile(file, {
-        maxWidth: 160,
-        maxHeight: 160,
+      const source = await loadImageFile(file);
+      this.cropperTarget = 'participant';
+      this.cropperRequest.set({
+        source,
+        title: this.activeParticipant()?.name || 'Foto partecipante',
+        shape: 'circle',
+        outputWidth: 160,
+        outputHeight: 160,
         quality: 0.72,
-        cropSquare: true,
         maxChars: FIELD_LIMITS.participantPhotoMax - 2000,
       });
-      this.participantPhotoDraft.set(dataUrl);
-      this.detailForm.controls.photoUrlInput.setValue('');
     } catch (err) {
       this.participantPhotoError.set(
         err instanceof Error ? err.message : 'Errore nel caricamento foto.',
@@ -310,6 +320,23 @@ export class FamilyDetail {
     } finally {
       this.isProcessingParticipantPhoto.set(false);
     }
+  }
+
+  protected onCropperConfirmed(dataUrl: string): void {
+    if (this.cropperTarget === 'participant') {
+      this.participantPhotoDraft.set(dataUrl);
+      this.detailForm.controls.photoUrlInput.setValue('');
+      this.participantPhotoError.set(null);
+    } else {
+      this.familyPhotoDraft.set(dataUrl);
+      this.editFamilyForm.controls.photoUrlInput.setValue('');
+      this.familyPhotoError.set(null);
+    }
+    this.cropperRequest.set(null);
+  }
+
+  protected onCropperCancelled(): void {
+    this.cropperRequest.set(null);
   }
 
   protected applyParticipantPhotoUrl(): void {
@@ -469,15 +496,17 @@ export class FamilyDetail {
     this.isProcessingFamilyPhoto.set(true);
     this.familyPhotoError.set(null);
     try {
-      const dataUrl = await compressImageFile(file, {
-        maxWidth: 640,
-        maxHeight: 420,
+      const source = await loadImageFile(file);
+      this.cropperTarget = 'family';
+      this.cropperRequest.set({
+        source,
+        title: this.family()?.title || 'Foto famiglia',
+        shape: 'rect',
+        outputWidth: 640,
+        outputHeight: 420,
         quality: 0.74,
-        cropSquare: false,
         maxChars: FIELD_LIMITS.familyPhotoMax - 5000,
       });
-      this.familyPhotoDraft.set(dataUrl);
-      this.editFamilyForm.controls.photoUrlInput.setValue('');
     } catch (err) {
       this.familyPhotoError.set(
         err instanceof Error ? err.message : 'Errore nel caricamento foto.',

@@ -606,3 +606,9 @@
     </form>
   </div>
 }
+
+<app-image-cropper
+  [request]="cropperRequest()"
+  (cropped)="onFamilyPhotoCropped($event)"
+  (cancelled)="onCropperCancelled()"
+/>
