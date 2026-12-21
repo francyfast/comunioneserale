@@ -109,7 +109,7 @@
               </h1>
               <p class="font-body text-[13px] leading-[18px] text-light-on-surface-variant">
                 @if (canEdit()) {
-                  Scegli Sì o No accanto a ogni nome e apri Dettagli per dieta o note.
+                  Scegli Sì o No accanto a ogni nome e apri "Dimmi di te" per foto, dieta o note.
                 } @else {
                   Visualizzazione in sola lettura.
                 }
@@ -286,7 +286,7 @@
                     <mat-icon class="material-symbols-outlined text-[15px]" aria-hidden="true"
                       >{{ store.isAdmin() ? 'edit' : canEdit() ? 'tune' : 'visibility' }}</mat-icon
                     >
-                    <span>{{ store.isAdmin() ? 'Modifica' : 'Dettagli' }}</span>
+                    <span>{{ store.isAdmin() ? 'Modifica' : 'Dimmi di te' }}</span>
                   </button>
                 </div>
 
@@ -417,7 +417,7 @@
                           <mat-icon class="material-symbols-outlined text-[15px]" aria-hidden="true"
                             >{{ store.isAdmin() ? 'edit' : canEdit() ? 'tune' : 'visibility' }}</mat-icon
                           >
-                          <span>{{ store.isAdmin() ? 'Modifica' : 'Dettagli' }}</span>
+                          <span>{{ store.isAdmin() ? 'Modifica' : 'Dimmi di te' }}</span>
                         </button>
                       </div>
                     </div>
@@ -591,12 +591,12 @@
           <span class="font-label text-[12px] font-bold text-light-primary"
             >{{
               isNewParticipantDetails()
-                ? 'Partecipante aggiunto — foto e dettagli'
+                ? 'Partecipante aggiunto — foto e preferenze'
                 : store.isAdmin()
                   ? 'Modifica Partecipante (Admin)'
                   : canEdit()
-                    ? 'Dettagli Partecipante'
-                    : 'Dettagli (sola lettura)'
+                    ? 'Dimmi di te'
+                    : 'Dimmi di te (sola lettura)'
             }}</span
           >
           <h3

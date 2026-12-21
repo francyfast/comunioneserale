@@ -230,16 +230,30 @@
       class="rounded-[20px] bg-light-surface-container-lowest border border-light-outline-variant p-4 md:p-5 shadow-sm flex flex-col gap-4"
     >
       <div
-        class="flex items-center justify-between gap-2 border-b border-light-outline-variant pb-3"
+        class="flex flex-wrap items-center justify-between gap-2 border-b border-light-outline-variant pb-3"
       >
-        <h3
-          class="font-headline text-[22px] leading-[28px] font-bold text-light-on-surface"
+        <div class="flex items-baseline gap-2.5 min-w-0">
+          <h3
+            class="font-headline text-[22px] leading-[28px] font-bold text-light-on-surface truncate"
+          >
+            {{ groupHeading() }}
+          </h3>
+          <span class="font-label text-[12px] font-bold text-light-primary tabular-nums whitespace-nowrap">
+            {{ countLabel(filteredParticipants().length) }}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          [disabled]="filteredParticipants().length === 0"
+          (click)="openShareModal()"
+          class="inline-flex items-center gap-1.5 px-4 min-h-[38px] rounded-full bg-light-tertiary text-light-on-tertiary font-label text-[12px] font-bold hover:brightness-95 transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
         >
-          {{ groupHeading() }}
-        </h3>
-        <span class="font-label text-[12px] font-bold text-light-primary tabular-nums whitespace-nowrap">
-          {{ countLabel(filteredParticipants().length) }}
-        </span>
+          <mat-icon class="material-symbols-outlined text-[16px]" aria-hidden="true"
+            >share</mat-icon
+          >
+          <span>Condividi elenco</span>
+        </button>
       </div>
 
       @if (filteredParticipants().length > 0) {
@@ -278,25 +292,27 @@
                   </div>
                 </div>
 
-                <span
-                  class="px-2.5 py-0.5 rounded-full font-label text-[12px] font-bold shrink-0 max-w-[140px] truncate"
-                  [class.bg-light-error-container]="
-                    primaryTagKind(item) === 'intol'
-                  "
-                  [class.text-light-on-error-container]="
-                    primaryTagKind(item) === 'intol'
-                  "
-                  [class.bg-light-tertiary]="primaryTagKind(item) === 'veg'"
-                  [class.text-light-on-tertiary]="primaryTagKind(item) === 'veg'"
-                  [class.bg-light-surface-container]="
-                    primaryTagKind(item) === 'default'
-                  "
-                  [class.text-light-on-surface-variant]="
-                    primaryTagKind(item) === 'default'
-                  "
-                >
-                  {{ primaryTagLabel(item) }}
-                </span>
+                <div class="flex flex-wrap items-center justify-end gap-1.5 shrink-0 max-w-full sm:max-w-[230px]">
+                  <span
+                    class="px-2.5 py-0.5 rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-[11px] font-bold whitespace-nowrap"
+                  >
+                    {{ item.isChild ? 'Bambino' : 'Adulto' }}
+                  </span>
+                  @if (item.vegetarian) {
+                    <span
+                      class="px-2.5 py-0.5 rounded-full bg-light-tertiary text-light-on-tertiary font-label text-[11px] font-bold whitespace-nowrap"
+                    >
+                      Vegetariano
+                    </span>
+                  }
+                  @if (item.intolerances.length > 0) {
+                    <span
+                      class="px-2.5 py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-[11px] font-bold max-w-[165px] truncate"
+                    >
+                      No {{ item.intolerances.join(', ') }}
+                    </span>
+                  }
+                </div>
               </a>
             </li>
           }
@@ -310,3 +326,115 @@
   </main>
   }
 </div>
+
+@if (shareModalOpen()) {
+  <div
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="summary-share-title"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4"
+  >
+    <button
+      type="button"
+      aria-label="Chiudi condivisione"
+      (click)="closeShareModal()"
+      class="fixed inset-0 bg-light-on-surface/50 backdrop-blur-[1px] cursor-default"
+    ></button>
+
+    <div
+      class="relative z-10 w-full max-w-md rounded-[28px] bg-light-surface-container-lowest border border-light-outline-variant p-6 shadow-xl flex flex-col gap-4 animate-sheet-enter"
+    >
+      <div class="flex items-center justify-between gap-2 pb-2 border-b border-light-outline-variant">
+        <div class="min-w-0">
+          <span class="font-label text-[12px] font-bold text-light-tertiary"
+            >Condividi riepilogo</span
+          >
+          <h3
+            id="summary-share-title"
+            class="font-headline text-[20px] leading-[26px] font-bold text-light-on-surface truncate"
+          >
+            {{ groupHeading() }}
+          </h3>
+        </div>
+        <button
+          type="button"
+          (click)="closeShareModal()"
+          aria-label="Chiudi"
+          class="w-9 h-9 rounded-full bg-light-surface-container text-light-on-surface flex items-center justify-center cursor-pointer shrink-0"
+        >
+          <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true"
+            >close</mat-icon
+          >
+        </button>
+      </div>
+
+      <p class="font-body text-[13px] leading-[19px] text-light-on-surface-variant">
+        Genera un PDF impaginato pronto da inviare o stampare con riepilogo numerico, nomi, famiglia, fascia (Adulto/Bambino), diete, intolleranze e note.
+      </p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <button
+          type="button"
+          [disabled]="isGeneratingPdf()"
+          (click)="downloadPdf()"
+          class="inline-flex items-center justify-center gap-1.5 min-h-[46px] rounded-full bg-light-primary text-light-on-primary font-label text-[13px] font-bold hover:bg-light-primary-container cursor-pointer disabled:opacity-60"
+        >
+          <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true"
+            >{{ isGeneratingPdf() ? 'progress_activity' : 'picture_as_pdf' }}</mat-icon
+          >
+          <span>{{ isGeneratingPdf() ? 'Creazione...' : 'Scarica PDF' }}</span>
+        </button>
+
+        <button
+          type="button"
+          [disabled]="isGeneratingPdf()"
+          (click)="sharePdf()"
+          class="inline-flex items-center justify-center gap-1.5 min-h-[46px] rounded-full bg-light-tertiary text-light-on-tertiary font-label text-[13px] font-bold hover:brightness-95 cursor-pointer disabled:opacity-60"
+        >
+          <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true"
+            >share</mat-icon
+          >
+          <span>Condividi PDF</span>
+        </button>
+      </div>
+
+      <div class="flex flex-col gap-2 pt-2 border-t border-light-outline-variant">
+        <span class="font-label text-[12px] font-bold text-light-on-surface-variant"
+          >Oppure come messaggio di testo</span
+        >
+        <textarea
+          readonly
+          rows="5"
+          [value]="shareText()"
+          aria-label="Anteprima testo da condividere"
+          class="w-full px-3.5 py-2.5 rounded-[14px] bg-light-surface-container-low border border-light-outline-variant font-body text-[12px] leading-[18px] text-light-on-surface resize-none focus:outline-none focus:border-light-primary"
+        ></textarea>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            (click)="copyShareList()"
+            class="inline-flex items-center justify-center gap-1.5 min-h-[40px] rounded-full bg-light-surface-container text-light-on-surface font-label text-[12px] font-bold hover:bg-light-surface-container-high cursor-pointer"
+          >
+            <mat-icon class="material-symbols-outlined text-[16px]" aria-hidden="true"
+              >content_copy</mat-icon
+            >
+            <span>Copia testo</span>
+          </button>
+
+          <a
+            [href]="whatsAppShareUrl()"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center justify-center gap-1.5 min-h-[40px] rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-[12px] font-bold hover:brightness-95"
+          >
+            <mat-icon class="material-symbols-outlined text-[16px]" aria-hidden="true"
+              >chat</mat-icon
+            >
+            <span>WhatsApp</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+}
