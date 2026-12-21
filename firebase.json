@@ -1,0 +1,20 @@
+{
+  "hosting": {
+    "public": "dist/app/browser",
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "rewrites": [
+      {
+        "source": "/nucleo/**",
+        "destination": "/index.csr.html"
+      },
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  },
+  "firestore": {
+    "database": "comunionedb",
+    "rules": "firestore.rules"
+  }
+}
