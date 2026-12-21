@@ -7,6 +7,7 @@
     >
       <a
         routerLink="/"
+        [queryParams]="store.activeTokenKey() ? { key: store.activeTokenKey() } : null"
         aria-label="Torna alla Home"
         class="inline-flex items-center gap-1.5 px-4 min-h-[44px] rounded-full bg-light-surface-container text-light-on-surface hover:bg-light-surface-container-high transition-colors duration-150 whitespace-nowrap shrink-0"
       >
@@ -496,7 +497,7 @@
       </div>
 
       <p class="font-body text-[14px] leading-[20px] text-light-on-surface-variant">
-        Chi apre questo link potrà modificare <strong>solo</strong> le conferme, le preferenze alimentari e i nomi del nucleo <strong>{{ fam.title }}</strong>.
+        Chi apre questo link entrerà nella <strong>Home</strong> con la card <strong>{{ fam.title }}</strong> evidenziata e potrà modificare <strong>solo</strong> presenze, foto e preferenze di questo nucleo.
       </p>
 
       @if (isGeneratingLink()) {
@@ -588,7 +589,15 @@
       >
         <div class="min-w-0">
           <span class="font-label text-[12px] font-bold text-light-primary"
-            >{{ store.isAdmin() ? 'Modifica Partecipante (Admin)' : canEdit() ? 'Dettagli Partecipante' : 'Dettagli (sola lettura)' }}</span
+            >{{
+              isNewParticipantDetails()
+                ? 'Partecipante aggiunto — foto e dettagli'
+                : store.isAdmin()
+                  ? 'Modifica Partecipante (Admin)'
+                  : canEdit()
+                    ? 'Dettagli Partecipante'
+                    : 'Dettagli (sola lettura)'
+            }}</span
           >
           <h3
             id="detail-modal-title"
@@ -614,22 +623,24 @@
         (ngSubmit)="saveDetails()"
         class="flex flex-col gap-4"
       >
-        @if (store.isAdmin()) {
+        @if (canEdit()) {
           <div class="flex flex-col gap-3 p-3.5 rounded-[16px] bg-light-secondary-container/25 border border-light-outline-variant">
-            <div class="flex flex-col gap-1">
-              <label
-                for="participant-name-edit"
-                class="font-label text-[12px] font-bold text-light-on-surface"
-                >Nome e Cognome</label
-              >
-              <input
-                id="participant-name-edit"
-                type="text"
-                formControlName="name"
-                [maxlength]="fieldLimits.participantNameMax"
-                class="w-full px-3.5 py-2.5 rounded-[12px] bg-light-surface-container-lowest border border-light-outline-variant font-body text-[14px] text-light-on-surface focus:outline-none focus:border-light-primary focus:ring-2 focus:ring-light-primary/20"
-              />
-            </div>
+            @if (store.isAdmin()) {
+              <div class="flex flex-col gap-1">
+                <label
+                  for="participant-name-edit"
+                  class="font-label text-[12px] font-bold text-light-on-surface"
+                  >Nome e Cognome</label
+                >
+                <input
+                  id="participant-name-edit"
+                  type="text"
+                  formControlName="name"
+                  [maxlength]="fieldLimits.participantNameMax"
+                  class="w-full px-3.5 py-2.5 rounded-[12px] bg-light-surface-container-lowest border border-light-outline-variant font-body text-[14px] text-light-on-surface focus:outline-none focus:border-light-primary focus:ring-2 focus:ring-light-primary/20"
+                />
+              </div>
+            }
 
             <div class="flex flex-col gap-2">
               <span class="font-label text-[12px] font-bold text-light-on-surface"
@@ -815,7 +826,13 @@
             [disabled]="isSavingParticipant() || isProcessingParticipantPhoto()"
             class="w-full min-h-[48px] rounded-full bg-light-primary text-light-on-primary font-label text-[14px] font-bold hover:bg-light-primary-container transition-colors duration-150 cursor-pointer disabled:opacity-60"
           >
-            {{ isSavingParticipant() ? 'Salvataggio...' : 'Salva modifiche' }}
+            {{
+              isSavingParticipant()
+                ? 'Salvataggio...'
+                : isNewParticipantDetails()
+                  ? 'Salva dettagli'
+                  : 'Salva modifiche'
+            }}
           </button>
         } @else {
           <button
@@ -898,7 +915,7 @@
           [disabled]="!addForm.controls.name.value.trim() || isAddingParticipant()"
           class="min-h-[44px] rounded-full bg-light-primary text-light-on-primary font-label text-[14px] font-bold hover:bg-light-primary-container disabled:opacity-50 cursor-pointer"
         >
-          {{ isAddingParticipant() ? 'Salvataggio...' : 'Aggiungi' }}
+          {{ isAddingParticipant() ? 'Salvataggio...' : 'Continua' }}
         </button>
       </div>
     </form>

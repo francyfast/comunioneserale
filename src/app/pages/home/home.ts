@@ -14,7 +14,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ComunioneStore } from '../../comunione-store';
 import { compressImageFile } from '../../image-utils';
 import {
@@ -35,6 +35,7 @@ import {
 })
 export class Home {
   protected readonly store = inject(ComunioneStore);
+  private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly heroImageUrl = HERO_CHILDREN_URL;
@@ -65,19 +66,45 @@ export class Home {
     photoUrlInput: new FormControl('', { nonNullable: true }),
   });
 
+  protected readonly invalidTokenNotice = computed(() => {
+    const key = this.store.activeTokenKey();
+    if (!key || this.store.isLoadingCloud() || !this.store.eventExists()) {
+      return false;
+    }
+    return !this.store.linkedFamily();
+  });
+
   protected readonly filteredFamilies = computed<FamilyWithStats[]>(() => {
     const query = this.searchQuery().trim().toLowerCase();
     const list = this.store.familiesWithStats();
-    if (!query) return list;
-    return list.filter((family) => {
-      const hay = `${family.title} ${family.searchKeywords} ${family.participants
-        .map((p) => p.name)
-        .join(' ')}`.toLowerCase();
-      return hay.includes(query);
+    const filtered = !query
+      ? list
+      : list.filter((family) => {
+          const hay = `${family.title} ${family.searchKeywords} ${family.participants
+            .map((p) => p.name)
+            .join(' ')}`.toLowerCase();
+          return hay.includes(query);
+        });
+
+    const linkedId = this.store.linkedFamily()?.id;
+    if (!linkedId) return filtered;
+    return [...filtered].sort((a, b) => {
+      if (a.id === linkedId) return -1;
+      if (b.id === linkedId) return 1;
+      return 0;
     });
   });
 
   constructor() {
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((queryParams) => {
+        const key = queryParams.get('key') || '';
+        if (key) {
+          this.store.registerTokenKey(key);
+        }
+      });
+
     this.searchControl.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((value) => {
@@ -106,11 +133,19 @@ export class Home {
       : `${family.confirmedCount} confermati`;
   }
 
+  protected isLinkedFamily(family: FamilyWithStats): boolean {
+    return this.store.hasValidFamilyLink(family);
+  }
+
   protected tiltClass(family: FamilyWithStats): string {
+    if (this.isLinkedFamily(family)) {
+      return 'rotate-0 z-10';
+    }
     return `${family.tilt} hover:rotate-0`;
   }
 
   protected staggerClass(family: FamilyWithStats): string {
+    if (this.isLinkedFamily(family)) return '';
     if (!family.staggered) return '';
     return family.sortOrder === 1
       ? 'mt-6 md:mt-0 lg:mt-6'

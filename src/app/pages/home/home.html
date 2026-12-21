@@ -231,6 +231,51 @@
       </section>
 
       <section class="flex flex-col gap-5">
+        @if (store.linkedFamily(); as myFamily) {
+          <div
+            class="rounded-[20px] bg-light-tertiary/10 border-2 border-light-tertiary/40 p-4 md:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-sm"
+          >
+            <div class="flex items-start gap-3">
+              <div
+                class="w-10 h-10 rounded-full bg-light-tertiary text-light-on-tertiary flex items-center justify-center shrink-0"
+              >
+                <mat-icon class="material-symbols-outlined text-[20px]" aria-hidden="true"
+                  >lock_open</mat-icon
+                >
+              </div>
+              <div class="flex flex-col gap-0.5">
+                <span class="font-label text-[12px] font-bold text-light-tertiary"
+                  >Link personale attivo</span
+                >
+                <p class="font-body text-[14px] leading-[20px] text-light-on-surface">
+                  Il riquadro di <strong>{{ myFamily.title }}</strong> è evidenziato qui sotto: aprilo per confermare presenze, caricare foto e aggiungere preferenze.
+                </p>
+              </div>
+            </div>
+            <a
+              [routerLink]="['/nucleo', myFamily.id]"
+              [queryParams]="{ key: myFamily.editToken }"
+              class="inline-flex items-center justify-center gap-1.5 px-5 min-h-[44px] rounded-full bg-light-tertiary text-light-on-tertiary font-label text-[13px] font-bold hover:brightness-95 transition-all whitespace-nowrap shrink-0"
+            >
+              <mat-icon class="material-symbols-outlined text-[17px]" aria-hidden="true"
+                >edit</mat-icon
+              >
+              <span>Apri il tuo nucleo</span>
+            </a>
+          </div>
+        } @else if (invalidTokenNotice()) {
+          <div
+            class="rounded-[16px] bg-light-surface-container-low border border-light-outline-variant p-3.5 flex items-center gap-2.5 text-light-on-surface-variant"
+          >
+            <mat-icon class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true"
+              >link_off</mat-icon
+            >
+            <span class="font-body text-[13px]">
+              Questo link personale non è più valido o è stato rigenerato. Puoi comunque consultare i nuclei in sola lettura.
+            </span>
+          </div>
+        }
+
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2
             class="font-headline text-[22px] leading-[28px] lg:text-[26px] font-bold text-light-on-surface"
@@ -261,16 +306,22 @@
             class="grid grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-6 md:gap-6 lg:gap-x-8 lg:gap-y-10 items-start pb-4"
           >
             @for (family of filteredFamilies(); track family.id) {
+              @let highlighted = isLinkedFamily(family);
               <div
                 class="relative transition-transform duration-150 ease-out"
                 [class]="tiltClass(family) + ' ' + staggerClass(family)"
               >
                 <a
                   [routerLink]="['/nucleo', family.id]"
-                  class="group rounded-[20px] bg-light-surface-container-lowest border border-light-outline-variant p-2 shadow-md hover:border-light-primary hover:shadow-lg flex flex-col gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+                  [queryParams]="highlighted && family.editToken ? { key: family.editToken } : null"
+                  [class]="
+                    highlighted
+                      ? 'group rounded-[20px] p-2 flex flex-col gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-all duration-150 bg-light-tertiary/10 border-2 border-light-tertiary ring-4 ring-light-tertiary/20 shadow-lg'
+                      : 'group rounded-[20px] p-2 flex flex-col gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-all duration-150 bg-light-surface-container-lowest border border-light-outline-variant shadow-md hover:border-light-primary hover:shadow-lg'
+                  "
                 >
                   <div
-                    class="w-full h-28 md:h-40 lg:h-44 rounded-[14px] overflow-hidden bg-light-surface-container flex items-center justify-center"
+                    class="relative w-full h-28 md:h-40 lg:h-44 rounded-[14px] overflow-hidden bg-light-surface-container flex items-center justify-center"
                   >
                     @if (family.photoUrl && !failedPhotos()[family.id]) {
                       <img
@@ -287,6 +338,16 @@
                         >groups</mat-icon
                       >
                     }
+                    @if (highlighted) {
+                      <span
+                        class="absolute top-2 left-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-tertiary text-light-on-tertiary font-label text-[11px] font-bold shadow-sm"
+                      >
+                        <mat-icon class="material-symbols-outlined text-[14px]" aria-hidden="true"
+                          >edit</mat-icon
+                        >
+                        <span>Il tuo nucleo</span>
+                      </span>
+                    }
                   </div>
                   <div class="flex flex-col gap-1 px-1 pb-1">
                     <h3
@@ -297,15 +358,17 @@
                     <div class="flex items-center justify-between gap-1">
                       <span
                         class="font-label text-[12px] font-bold tabular-nums"
-                        [class.text-light-tertiary]="family.confirmedCount > 0"
+                        [class.text-light-tertiary]="family.confirmedCount > 0 || highlighted"
                         [class.text-light-on-surface-variant]="
-                          family.confirmedCount === 0
+                          family.confirmedCount === 0 && !highlighted
                         "
                       >
-                        {{ statusLabel(family) }}
+                        {{ highlighted ? 'Modifica · ' + statusLabel(family) : statusLabel(family) }}
                       </span>
                       <mat-icon
-                        class="material-symbols-outlined text-light-primary text-[16px] transition-transform duration-150 group-hover:translate-x-0.5"
+                        class="material-symbols-outlined text-[16px] transition-transform duration-150 group-hover:translate-x-0.5"
+                        [class.text-light-tertiary]="highlighted"
+                        [class.text-light-primary]="!highlighted"
                         aria-hidden="true"
                         >arrow_forward</mat-icon
                       >

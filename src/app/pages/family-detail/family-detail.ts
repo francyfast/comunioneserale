@@ -85,6 +85,7 @@ export class FamilyDetail {
 
   // Participant detail / edit modal state
   protected readonly activeParticipant = signal<Participant | null>(null);
+  protected readonly isNewParticipantDetails = signal(false);
   protected readonly tempIsChild = signal(false);
   protected readonly selectedIntolerances = signal<string[]>([]);
   protected readonly participantPhotoDraft = signal('');
@@ -244,8 +245,9 @@ export class FamilyDetail {
     void this.store.toggleAttendance(fam.id, participant.id, attending);
   }
 
-  protected openDetailModal(participant: Participant): void {
+  protected openDetailModal(participant: Participant, isNew = false): void {
     this.activeParticipant.set(participant);
+    this.isNewParticipantDetails.set(isNew);
     this.confirmDeleteId.set(null);
     this.tempIsChild.set(participant.isChild);
     this.participantPhotoError.set(null);
@@ -277,12 +279,13 @@ export class FamilyDetail {
 
   protected closeDetailModal(): void {
     this.activeParticipant.set(null);
+    this.isNewParticipantDetails.set(false);
     this.confirmDeleteId.set(null);
     this.participantPhotoError.set(null);
   }
 
   protected async onParticipantPhotoSelected(event: Event): Promise<void> {
-    if (!this.store.isAdmin()) return;
+    if (!this.canEdit()) return;
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     input.value = '';
@@ -310,7 +313,7 @@ export class FamilyDetail {
   }
 
   protected applyParticipantPhotoUrl(): void {
-    if (!this.store.isAdmin()) return;
+    if (!this.canEdit()) return;
     const url = this.detailForm.controls.photoUrlInput.value.trim();
     if (!url) return;
     if (!url.startsWith('https://')) {
@@ -322,7 +325,7 @@ export class FamilyDetail {
   }
 
   protected clearParticipantPhoto(): void {
-    if (!this.store.isAdmin()) return;
+    if (!this.canEdit()) return;
     this.participantPhotoDraft.set('');
     this.detailForm.controls.photoUrlInput.setValue('');
     this.participantPhotoError.set(null);
@@ -369,7 +372,7 @@ export class FamilyDetail {
         participant.id,
         {
           name: this.store.isAdmin() ? raw.name : undefined,
-          photoUrl: this.store.isAdmin() ? finalPhoto : undefined,
+          photoUrl: this.canEdit() ? finalPhoto : undefined,
           isChild: this.tempIsChild(),
           vegetarian: raw.vegetarian,
           intolerances: [...this.selectedIntolerances(), ...extras],
@@ -423,13 +426,14 @@ export class FamilyDetail {
 
     this.isAddingParticipant.set(true);
     try {
-      const ok = await this.store.addParticipant(
+      const created = await this.store.addParticipant(
         fam.id,
         name,
         this.addParent()?.id ?? '',
       );
-      if (ok) {
+      if (created) {
         this.closeAddModal();
+        this.openDetailModal(created, true);
       }
     } finally {
       this.isAddingParticipant.set(false);

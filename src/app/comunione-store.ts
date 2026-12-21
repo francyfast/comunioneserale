@@ -73,6 +73,7 @@ export class ComunioneStore {
   readonly adminModalOpen = signal(false);
   readonly adminError = signal<string | null>(null);
   readonly unlockedFamilyKeys = signal<Record<string, string>>({});
+  readonly activeTokenKey = signal('');
 
   // Strictly populated from centralized Firestore listeners (no localStorage, no local fallback)
   readonly families = signal<Family[]>([]);
@@ -153,9 +154,24 @@ export class ComunioneStore {
     void this.connectToCentralDatabase();
   }
 
+  readonly linkedFamily = computed<FamilyWithStats | undefined>(() => {
+    const key = this.activeTokenKey();
+    if (!key) return undefined;
+    return this.familiesWithStats().find(
+      (f) => Boolean(f.editToken) && f.editToken === key,
+    );
+  });
+
+  registerTokenKey(key: string): void {
+    const cleanedKey = key.trim();
+    if (!cleanedKey) return;
+    this.activeTokenKey.set(cleanedKey);
+  }
+
   registerFamilyKey(familyId: string, key: string): void {
     const cleanedKey = key.trim();
     if (!familyId || !cleanedKey) return;
+    this.activeTokenKey.set(cleanedKey);
     this.unlockedFamilyKeys.update((prev) => ({
       ...prev,
       [familyId]: cleanedKey,
@@ -164,7 +180,10 @@ export class ComunioneStore {
 
   hasValidFamilyLink(family: Family | undefined): boolean {
     if (!family || !family.editToken) return false;
-    return this.unlockedFamilyKeys()[family.id] === family.editToken;
+    return (
+      this.unlockedFamilyKeys()[family.id] === family.editToken ||
+      this.activeTokenKey() === family.editToken
+    );
   }
 
   canEditFamily(family: Family | undefined): boolean {
@@ -175,7 +194,7 @@ export class ComunioneStore {
   getFamilyShareUrl(family: Family): string {
     if (!family.editToken) return '';
     const origin = this.isBrowser ? window.location.origin : '';
-    return `${origin}/nucleo/${encodeURIComponent(family.id)}?key=${encodeURIComponent(family.editToken)}`;
+    return `${origin}/?key=${encodeURIComponent(family.editToken)}`;
   }
 
   getFamilyById(familyId: string): FamilyWithStats | undefined {
@@ -745,7 +764,7 @@ export class ComunioneStore {
     }
 
     let photoChanged = false;
-    if (this.isAdmin() && details.photoUrl !== undefined) {
+    if (details.photoUrl !== undefined) {
       const cleanedPhoto = this.sanitizePhotoUrl(
         details.photoUrl,
         FIELD_LIMITS.participantPhotoMax,
@@ -782,15 +801,15 @@ export class ComunioneStore {
     familyId: string,
     name: string,
     parentId = '',
-  ): Promise<boolean> {
+  ): Promise<Participant | null> {
     if (!this.eventExists()) {
       this.showToast('Database online non ancora pronto', 'error');
-      return false;
+      return null;
     }
-    if (!this.assertCanEditFamily(familyId)) return false;
+    if (!this.assertCanEditFamily(familyId)) return null;
 
     const trimmedName = name.trim().slice(0, FIELD_LIMITS.participantNameMax);
-    if (!trimmedName) return false;
+    if (!trimmedName) return null;
 
     const existingInFamily = this.participants().filter(
       (p) => p.familyId === familyId,
@@ -800,6 +819,7 @@ export class ComunioneStore {
 
     const actor = this.actorId();
     const newId = generateUuid();
+    const isChild = Boolean(parentId);
     const updatedKeywords = (
       (this.families().find((f) => f.id === familyId)?.searchKeywords ?? '') +
       ' ' +
@@ -817,7 +837,7 @@ export class ComunioneStore {
         parentId,
         name: trimmedName,
         attending: true,
-        isChild: Boolean(parentId),
+        isChild,
         vegetarian: false,
         intolerances: [],
         notes: '',
@@ -832,8 +852,23 @@ export class ComunioneStore {
         updatedBy: actor,
         updatedAt: serverTimestamp(),
       });
-      this.showToast('Partecipante aggiunto online', 'success');
-      return true;
+      this.showToast('Partecipante aggiunto: completa foto e dettagli', 'success');
+      return {
+        id: newId,
+        eventId: SHARED_EVENT_ID,
+        familyId,
+        parentId,
+        name: trimmedName,
+        photoUrl: '',
+        attending: true,
+        isChild,
+        vegetarian: false,
+        intolerances: [],
+        notes: '',
+        sortOrder: nextOrder,
+        createdBy: actor,
+        updatedBy: actor,
+      };
     } catch (error) {
       const code = this.extractErrorCode(error);
       this.showToast(
@@ -843,7 +878,7 @@ export class ComunioneStore {
         'error',
       );
       this.logHandledError(error, OperationType.CREATE, path);
-      return false;
+      return null;
     }
   }
 
