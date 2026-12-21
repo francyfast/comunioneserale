@@ -33,6 +33,7 @@ interface UploadQueueItem {
   sizeLabel: string;
   status: 'pending' | 'uploading' | 'done' | 'error';
   progress: number;
+  statusText: string;
   errorText: string;
 }
 
@@ -309,6 +310,7 @@ export class Memories {
       sizeLabel: this.formatFileSize(file.size),
       status: 'pending',
       progress: 0,
+      statusText: '',
       errorText: '',
     }));
 
@@ -364,13 +366,20 @@ export class Memories {
         this.patchQueueItem(item.localId, {
           status: 'uploading',
           progress: 5,
+          statusText: '',
           errorText: '',
         });
 
         try {
-          const uploaded = await uploadOriginalToCloudinary(item.file, (pct) => {
-            this.patchQueueItem(item.localId, { progress: pct });
-          });
+          const uploaded = await uploadOriginalToCloudinary(
+            item.file,
+            (pct) => {
+              this.patchQueueItem(item.localId, { progress: pct });
+            },
+            (statusText) => {
+              this.patchQueueItem(item.localId, { statusText });
+            },
+          );
 
           const ok = await this.store.addEventPhoto({
             familyId: attribution.familyId,
@@ -390,9 +399,13 @@ export class Memories {
           if (ok) {
             nextSequence += 1;
             savedCount += 1;
+            const optimizedNote = uploaded.wasOptimized
+              ? `Ottimizzata (${this.formatFileSize(uploaded.originalBytes)} → ${this.formatFileSize(uploaded.bytes)})`
+              : '';
             this.patchQueueItem(item.localId, {
               status: 'done',
               progress: 100,
+              statusText: optimizedNote,
               errorText: '',
             });
           } else {

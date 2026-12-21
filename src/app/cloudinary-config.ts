@@ -5,7 +5,8 @@ export const CLOUDINARY_CONFIG = {
   folder: 'prima-comunione',
 } as const;
 
-export const MAX_ORIGINAL_PHOTO_BYTES = 25 * 1024 * 1024; // 25 MB per file
+export const MAX_ORIGINAL_PHOTO_BYTES = 10 * 1024 * 1024; // 10 MB (limite piano gratuito Cloudinary)
+const OPTIMIZED_TARGET_BYTES = 9.5 * 1024 * 1024;
 
 export interface CloudinaryUploadResult {
   secureUrl: string;
@@ -14,6 +15,8 @@ export interface CloudinaryUploadResult {
   height: number;
   bytes: number;
   originalFilename: string;
+  wasOptimized: boolean;
+  originalBytes: number;
 }
 
 export function isCloudinaryConfigured(): boolean {
@@ -44,28 +47,112 @@ export function buildCloudinaryDownloadUrl(secureUrl: string): string {
   return injectCloudinaryTransform(secureUrl, 'fl_attachment');
 }
 
-export function uploadOriginalToCloudinary(
+function canvasToJpegBlob(
+  canvas: HTMLCanvasElement,
+  quality: number,
+): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => {
+        if (blob) {
+          resolve(blob);
+        } else {
+          reject(new Error('Impossibile ottimizzare il file immagine.'));
+        }
+      },
+      'image/jpeg',
+      quality,
+    );
+  });
+}
+
+function loadBitmapFromFile(file: File): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(img);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(
+        new Error(
+          'Foto oltre 10 MB e formato non ridimensionabile dal browser. Converti in JPG o scegli un altro file.',
+        ),
+      );
+    };
+    img.src = objectUrl;
+  });
+}
+
+async function optimizeOversizedImage(file: File): Promise<File> {
+  const img = await loadBitmapFromFile(file);
+  const natW = img.naturalWidth || img.width;
+  const natH = img.naturalHeight || img.height;
+
+  // Keep print-ready resolution first, stepping down gently only if needed to fit <= 9.5 MB.
+  const maxSides = [4096, 3600, 3000, 2400];
+  const qualities = [0.9, 0.84, 0.78];
+
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Ridimensionamento non supportato da questo browser.');
+  }
+
+  for (const maxSide of maxSides) {
+    const scale = Math.min(maxSide / Math.max(natW, natH), 1);
+    const dw = Math.max(1, Math.round(natW * scale));
+    const dh = Math.max(1, Math.round(natH * scale));
+
+    canvas.width = dw;
+    canvas.height = dh;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, dw, dh);
+    ctx.drawImage(img, 0, 0, dw, dh);
+
+    for (const quality of qualities) {
+      const blob = await canvasToJpegBlob(canvas, quality);
+      if (blob.size <= OPTIMIZED_TARGET_BYTES) {
+        const baseName = file.name.replace(/\.[^.]+$/, '') || 'ricordo';
+        return new File([blob], `${baseName}.jpg`, { type: 'image/jpeg' });
+      }
+    }
+  }
+
+  throw new Error(
+    'Foto ancora superiore a 10 MB dopo il ridimensionamento. Prova con un altro file.',
+  );
+}
+
+export async function uploadOriginalToCloudinary(
   file: File,
   onProgress?: (percent: number) => void,
+  onStatus?: (message: string) => void,
 ): Promise<CloudinaryUploadResult> {
   if (!isCloudinaryConfigured()) {
-    return Promise.reject(
-      new Error(
-        'Archivio Cloudinary non ancora configurato: inserisci cloudName e uploadPreset in src/app/cloudinary-config.ts.',
-      ),
+    throw new Error(
+      'Archivio Cloudinary non ancora configurato: inserisci cloudName e uploadPreset in src/app/cloudinary-config.ts.',
     );
   }
 
-  if (!file.type.startsWith('image/') && !/\.(heic|heif|jpg|jpeg|png|webp)$/i.test(file.name)) {
-    return Promise.reject(
-      new Error('Formato non supportato: scegli un file immagine.'),
-    );
+  if (
+    !file.type.startsWith('image/') &&
+    !/\.(heic|heif|jpg|jpeg|png|webp)$/i.test(file.name)
+  ) {
+    throw new Error('Formato non supportato: scegli un file immagine.');
   }
+
+  const originalBytes = file.size;
+  let fileToUpload = file;
+  let wasOptimized = false;
 
   if (file.size > MAX_ORIGINAL_PHOTO_BYTES) {
-    return Promise.reject(
-      new Error('File troppo grande (massimo 25 MB per singola foto).'),
-    );
+    onStatus?.('Oltre 10 MB: ottimizzazione qualità alta in corso...');
+    fileToUpload = await optimizeOversizedImage(file);
+    wasOptimized = true;
+    onStatus?.('');
   }
 
   const endpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(
@@ -73,7 +160,7 @@ export function uploadOriginalToCloudinary(
   )}/image/upload`;
 
   const formData = new FormData();
-  formData.append('file', file);
+  formData.append('file', fileToUpload);
   formData.append('upload_preset', CLOUDINARY_CONFIG.uploadPreset.trim());
   if (CLOUDINARY_CONFIG.folder.trim()) {
     formData.append('folder', CLOUDINARY_CONFIG.folder.trim());
@@ -119,8 +206,10 @@ export function uploadOriginalToCloudinary(
         publicId: String(body['public_id'] ?? ''),
         width: Number(body['width'] ?? 0),
         height: Number(body['height'] ?? 0),
-        bytes: Number(body['bytes'] ?? file.size),
-        originalFilename: String(body['original_filename'] ?? file.name),
+        bytes: Number(body['bytes'] ?? fileToUpload.size),
+        originalFilename: String(body['original_filename'] ?? fileToUpload.name),
+        wasOptimized,
+        originalBytes,
       });
     };
 

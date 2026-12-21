@@ -46,7 +46,7 @@
           <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true"
             >add_a_photo</mat-icon
           >
-          <span class="font-label text-[13px] font-bold">Una foto, un ricordo</span>
+          <span class="font-label text-[13px] font-bold">Lasciami i tuoi ricordi</span>
         </button>
       </div>
     </div>
@@ -68,7 +68,7 @@
         <h1
           class="font-headline text-[26px] leading-[32px] md:text-[32px] md:leading-[38px] font-bold text-light-on-surface"
         >
-          Una foto, un ricordo
+          Lasciami i tuoi ricordi
         </h1>
         <p class="font-body text-[14px] leading-[20px] text-light-on-surface-variant max-w-xl">
           Condividi uno o più scatti della giornata in qualità originale: verranno raccolti in un unico collage con il nome dell'autore
@@ -255,7 +255,7 @@
           <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true"
             >add_a_photo</mat-icon
           >
-          <span>Una foto, un ricordo</span>
+          <span>Lasciami i tuoi ricordi</span>
         </button>
       </section>
     }
@@ -288,7 +288,7 @@
             id="upload-memories-title"
             class="font-headline text-[22px] leading-[28px] font-bold text-light-on-surface"
           >
-            Una foto, un ricordo
+            Lasciami i tuoi ricordi
           </h3>
         </div>
         <button
@@ -392,7 +392,7 @@
             Scegli una o più foto dal dispositivo
           </span>
           <span class="font-body text-[11px] text-light-on-surface-variant">
-            Nessun ridimensionamento: salvate in qualità originale (max 25 MB/foto)
+            Originali fino a 10 MB · Oltre 10 MB vengono ottimizzate automaticamente in alta qualità
           </span>
           <input
             type="file"
@@ -426,6 +426,11 @@
                   </div>
 
                   @if (item.status === 'uploading') {
+                    @if (item.statusText) {
+                      <span class="font-body text-[11px] font-bold text-light-primary">
+                        {{ item.statusText }}
+                      </span>
+                    }
                     <div class="w-full h-1.5 rounded-full bg-light-surface-container overflow-hidden">
                       <div
                         class="h-full bg-light-primary transition-all duration-150"
@@ -435,7 +440,7 @@
                   } @else if (item.status === 'done') {
                     <span class="inline-flex items-center gap-1 font-label text-[11px] font-bold text-light-tertiary">
                       <mat-icon class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</mat-icon>
-                      <span>Salvata nel collage</span>
+                      <span>{{ item.statusText ? 'Salvata · ' + item.statusText : 'Salvata nel collage' }}</span>
                     </span>
                   } @else if (item.status === 'error') {
                     <span class="font-body text-[11px] font-bold text-light-error">
