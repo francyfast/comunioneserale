@@ -12,6 +12,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getCountFromServer,
   getDoc,
   limit,
   onSnapshot,
@@ -32,6 +33,7 @@ import {
   FIELD_LIMITS,
   Family,
   FamilyUpdate,
+  FamilyVisit,
   FamilyWithStats,
   HERO_CHILDREN_URL,
   NewEventPhotoInput,
@@ -83,6 +85,20 @@ export class ComunioneStore {
   readonly participants = signal<Participant[]>([]);
   readonly photos = signal<EventPhoto[]>([]);
   readonly photosError = signal<string | null>(null);
+  // True while the (lazily attached) photos listener waits for its first snapshot.
+  readonly photosLoading = signal(false);
+  // Number of shared photos shown on the home page without downloading the
+  // whole metadata collection: aggregation count until the album is opened.
+  private readonly photoCountFallback = signal(0);
+  private readonly photosAttached = signal(false);
+  readonly photoCount = computed(() =>
+    this.photosAttached() ? this.photos().length : this.photoCountFallback(),
+  );
+
+  // Admin-only visit log: one document per family-link session.
+  readonly visits = signal<FamilyVisit[]>([]);
+  readonly visitsLoading = signal(false);
+  readonly visitsError = signal<string | null>(null);
 
   // Admin-editable home cover image, stored on the shared event document.
   // Empty string means "use the built-in default image".
@@ -96,6 +112,14 @@ export class ComunioneStore {
   private unsubParticipants: Unsubscribe | null = null;
   private unsubPhotos: Unsubscribe | null = null;
   private unsubEvent: Unsubscribe | null = null;
+  private unsubVisits: Unsubscribe | null = null;
+  // The album listener is attached only after the user opens the memories
+  // page, then stays alive for the whole session (no re-reads on re-entry).
+  private photosRequested = false;
+  // Same lazy strategy for the admin visit log.
+  private visitsRequested = false;
+  // One visit per family per browser session, even across route changes.
+  private readonly recordedVisitFamilies = new Set<string>();
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
 
   private readonly actorId = computed(() =>
@@ -266,6 +290,14 @@ export class ComunioneStore {
     this.isAdmin.set(false);
     this.adminError.set(null);
     this.adminModalOpen.set(false);
+    // Visit log is admin-only data: drop the listener and the cached rows.
+    if (this.unsubVisits) {
+      this.unsubVisits();
+      this.unsubVisits = null;
+    }
+    this.visitsRequested = false;
+    this.visits.set([]);
+    this.visitsLoading.set(false);
     this.showToast('Modalità Admin disattivata', 'info');
   }
 
@@ -287,10 +319,17 @@ export class ComunioneStore {
       this.unsubPhotos();
       this.unsubPhotos = null;
     }
+    this.photosAttached.set(false);
+    this.photosLoading.set(false);
     if (this.unsubEvent) {
       this.unsubEvent();
       this.unsubEvent = null;
     }
+    if (this.unsubVisits) {
+      this.unsubVisits();
+      this.unsubVisits = null;
+    }
+    this.visitsLoading.set(false);
   }
 
   private extractErrorCode(error: unknown): string {
@@ -333,6 +372,7 @@ export class ComunioneStore {
       );
       this.eventExists.set(true);
       this.attachLiveListeners();
+      void this.refreshPhotoCount();
     } catch (error) {
       this.isLoadingCloud.set(false);
       const code = this.extractErrorCode(error);
@@ -449,16 +489,40 @@ export class ComunioneStore {
       },
     );
 
-    const photosPath = `events/${SHARED_EVENT_ID}/photos`;
-    const photosQuery = query(
-      collection(db, photosPath),
+    if (this.photosRequested) {
+      this.attachPhotosListener();
+    }
+    if (this.visitsRequested && this.isAdmin()) {
+      this.attachVisitsListener();
+    }
+  }
+
+  private buildPhotosQuery() {
+    return query(
+      collection(db, `events/${SHARED_EVENT_ID}/photos`),
       where('eventId', '==', SHARED_EVENT_ID),
       limit(500),
     );
+  }
 
+  /**
+   * Album metadata is only needed on the memories page. Attaching lazily (and
+   * keeping the listener alive afterwards) avoids downloading up to 500 docs
+   * on every home/home-page visit, while still avoiding re-reads on re-entry.
+   */
+  ensurePhotosListener(): void {
+    this.photosRequested = true;
+    if (!this.isBrowser || this.unsubPhotos || !this.eventExists()) return;
+    this.attachPhotosListener();
+  }
+
+  private attachPhotosListener(): void {
+    if (this.unsubPhotos) return;
+    const photosPath = `events/${SHARED_EVENT_ID}/photos`;
     this.photosError.set(null);
+    this.photosLoading.set(true);
     this.unsubPhotos = onSnapshot(
-      photosQuery,
+      this.buildPhotosQuery(),
       (snapshot) => {
         const list: EventPhoto[] = snapshot.docs.map((d) => {
           const data = d.data();
@@ -493,6 +557,8 @@ export class ComunioneStore {
           }),
         );
         this.photosError.set(null);
+        this.photosAttached.set(true);
+        this.photosLoading.set(false);
       },
       (error) => {
         const code = this.extractErrorCode(error);
@@ -501,9 +567,117 @@ export class ComunioneStore {
             ? 'Aggiorna le regole Firestore su comunionedb per abilitare la galleria foto.'
             : 'Errore nella sincronizzazione delle foto ricordo.',
         );
+        this.photosLoading.set(false);
         this.logHandledError(error, OperationType.LIST, photosPath);
       },
     );
+  }
+
+  /**
+   * Cheap photo counter for pages that do not need the whole album
+   * (aggregation costs ~1 read per 1,000 documents).
+   */
+  async refreshPhotoCount(): Promise<void> {
+    if (!this.isBrowser || !this.eventExists() || this.photosAttached()) return;
+    try {
+      const snapshot = await getCountFromServer(this.buildPhotosQuery());
+      this.photoCountFallback.set(snapshot.data().count);
+    } catch {
+      // Non-critical: the home page falls back to the copy without a count.
+    }
+  }
+
+  // ---- Family visit log (admin only) ----
+
+  /** Attaches the visit log listener once per session, for admins only. */
+  ensureVisitsListener(): void {
+    if (!this.isAdmin()) return;
+    this.visitsRequested = true;
+    if (!this.isBrowser || this.unsubVisits || !this.eventExists()) return;
+    this.attachVisitsListener();
+  }
+
+  private attachVisitsListener(): void {
+    if (this.unsubVisits || !this.isAdmin()) return;
+    const visitsPath = `events/${SHARED_EVENT_ID}/visits`;
+    this.visitsError.set(null);
+    this.visitsLoading.set(true);
+    this.unsubVisits = onSnapshot(
+      query(
+        collection(db, visitsPath),
+        where('eventId', '==', SHARED_EVENT_ID),
+        limit(2000),
+      ),
+      (snapshot) => {
+        const list: FamilyVisit[] = snapshot.docs.map((d) => {
+          const data = d.data();
+          const created = data['createdAt'] as
+            | { toMillis?: () => number }
+            | undefined;
+          const createdAtMs =
+            created && typeof created.toMillis === 'function'
+              ? created.toMillis()
+              : Number(data['createdAtMs'] ?? 0);
+          return {
+            id: String(data['id'] ?? d.id),
+            eventId: String(data['eventId'] ?? SHARED_EVENT_ID),
+            familyId: String(data['familyId'] ?? ''),
+            userAgent: String(data['userAgent'] ?? ''),
+            createdAtMs,
+          };
+        });
+        this.visits.set(list.sort((a, b) => b.createdAtMs - a.createdAtMs));
+        this.visitsError.set(null);
+        this.visitsLoading.set(false);
+      },
+      (error) => {
+        const code = this.extractErrorCode(error);
+        this.visitsError.set(
+          code === 'permission-denied'
+            ? 'Aggiorna le regole Firestore su comunionedb per leggere il registro accessi.'
+            : 'Errore nella sincronizzazione del registro accessi.',
+        );
+        this.visitsLoading.set(false);
+        this.logHandledError(error, OperationType.LIST, visitsPath);
+      },
+    );
+  }
+
+  /**
+   * Logs one visit per browser session. An empty familyId means an anonymous
+   * visitor who opened the app without a personal link. Silent on purpose:
+   * guests must never see errors caused by this bookkeeping.
+   */
+  async recordVisit(familyId = ''): Promise<void> {
+    if (!this.isBrowser || !this.eventExists()) return;
+    const dedupeKey = familyId || '__anonymous__';
+    if (this.recordedVisitFamilies.has(dedupeKey)) return;
+    this.recordedVisitFamilies.add(dedupeKey);
+    if (familyId && !this.families().some((family) => family.id === familyId)) {
+      return;
+    }
+
+    const visitId = generateUuid();
+    const userAgent =
+      typeof navigator === 'undefined'
+        ? ''
+        : navigator.userAgent.slice(0, FIELD_LIMITS.visitUserAgentMax);
+
+    try {
+      await setDoc(doc(db, 'events', SHARED_EVENT_ID, 'visits', visitId), {
+        id: visitId,
+        eventId: SHARED_EVENT_ID,
+        familyId,
+        userAgent,
+        createdAt: serverTimestamp(),
+      });
+    } catch (error) {
+      this.logHandledError(
+        error,
+        OperationType.CREATE,
+        `events/${SHARED_EVENT_ID}/visits/${visitId}`,
+      );
+    }
   }
 
   async initializeSharedDatabase(): Promise<void> {
@@ -1104,6 +1278,9 @@ export class ComunioneStore {
         createdBy: actor,
         createdAt: serverTimestamp(),
       });
+      if (!this.photosAttached()) {
+        this.photoCountFallback.update((count) => count + 1);
+      }
       return true;
     } catch (error) {
       const code = this.extractErrorCode(error);
@@ -1123,6 +1300,9 @@ export class ComunioneStore {
     const path = `events/${SHARED_EVENT_ID}/photos/${photo.id}`;
     try {
       await deleteDoc(doc(db, 'events', SHARED_EVENT_ID, 'photos', photo.id));
+      if (!this.photosAttached()) {
+        this.photoCountFallback.update((count) => Math.max(0, count - 1));
+      }
       this.showToast('Foto rimossa dal collage', 'info');
       return true;
     } catch (error) {

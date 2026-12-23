@@ -105,6 +105,14 @@ export interface EventPhoto {
   createdAtMs: number;
 }
 
+export interface FamilyVisit {
+  id: string;
+  eventId: string;
+  familyId: string;
+  userAgent: string;
+  createdAtMs: number;
+}
+
 export interface NewEventPhotoInput {
   familyId: string;
   participantId: string;
@@ -149,7 +157,11 @@ export interface FirestoreErrorInfo {
 export const FIELD_LIMITS = {
   familyTitleMax: 100,
   familyPhotoMax: 350000,
+  // Client-side caps for NEW uploads (existing documents may be larger and
+  // stay readable: the sanitizer keeps using the *_Max values above).
+  familyPhotoCropMax: 150000,
   eventHeroPhotoMax: 320000,
+  eventHeroPhotoCropMax: 180000,
   participantPhotoMax: 200000,
   photoUrlMax: 350000,
   searchKeywordsMax: 300,
@@ -162,6 +174,7 @@ export const FIELD_LIMITS = {
   photoCaptionMax: 240,
   photoExternalUrlMax: 1000,
   photoPublicIdMax: 240,
+  visitUserAgentMax: 300,
 } as const;
 
 export const STANDARD_INTOLERANCES = [
@@ -179,9 +192,18 @@ export const WATERCOLOR_BG_URL =
 export const HERO_CHILDREN_URL =
   'https://lh3.googleusercontent.com/aida/ALJJyrAQ1Jr_bWL7jhJN2XK7mqOS5SKUn_hFes0CYU-9qufhoYDJyNEFhMbjtVKB-lat9auqlxtt7hBFhrv7fctxOlrmOMa6LeWCL9yoj2IwXgp8458oSqnWi6uMRgrnYO8Bgc7B_NPnmpJ7kFqtErbzqG0QurGzAI_7Rv_P6EK8Uf_1Q3sA5TiAdJJidmVi9BQfV8F9OCMev3R_NdPrAkjHw8TefqoLFb_rNRBFpy6dgrY4xgGQDQ94wew';
 
-// Hero photo crop geometry (16:9), shared by the home admin modal.
+// Hero photo crop geometry (16:9). Tuned for mobile screens: 1024 px wide is
+// already ≥2× the rendered width, while keeping the base64 payload small.
 export const HERO_PHOTO_CROP = {
-  outputWidth: 1280,
-  outputHeight: 720,
-  quality: 0.72,
+  outputWidth: 1024,
+  outputHeight: 576,
+  quality: 0.7,
+} as const;
+
+// Family card crop geometry (~1.52:1, same as the 640×420 used before but
+// sized for the largest card at 2× DPR).
+export const FAMILY_PHOTO_CROP = {
+  outputWidth: 560,
+  outputHeight: 368,
+  quality: 0.7,
 } as const;

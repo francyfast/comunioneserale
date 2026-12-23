@@ -24,6 +24,7 @@ import {
 import { loadImageFile } from '../../image-utils';
 import {
   EVENT_LOCATION,
+  FAMILY_PHOTO_CROP,
   FIELD_LIMITS,
   FamilyWithStats,
   HERO_PHOTO_CROP,
@@ -188,7 +189,7 @@ export class Home {
         outputWidth: HERO_PHOTO_CROP.outputWidth,
         outputHeight: HERO_PHOTO_CROP.outputHeight,
         quality: HERO_PHOTO_CROP.quality,
-        maxChars: FIELD_LIMITS.eventHeroPhotoMax - 5000,
+        maxChars: FIELD_LIMITS.eventHeroPhotoCropMax,
       });
     } catch (err) {
       this.heroPhotoError.set(
@@ -314,10 +315,10 @@ export class Home {
         source,
         title: 'Foto famiglia',
         shape: 'rect',
-        outputWidth: 640,
-        outputHeight: 420,
-        quality: 0.74,
-        maxChars: FIELD_LIMITS.familyPhotoMax - 5000,
+        outputWidth: FAMILY_PHOTO_CROP.outputWidth,
+        outputHeight: FAMILY_PHOTO_CROP.outputHeight,
+        quality: FAMILY_PHOTO_CROP.quality,
+        maxChars: FIELD_LIMITS.familyPhotoCropMax,
       });
     } catch (err) {
       this.familyPhotoError.set(

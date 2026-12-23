@@ -21,6 +21,11 @@ export const routes: Routes = [
       import('./pages/memories/memories').then((m) => m.Memories),
   },
   {
+    path: 'accessi',
+    loadComponent: () =>
+      import('./pages/visits/visits').then((m) => m.Visits),
+  },
+  {
     path: '**',
     redirectTo: '',
   },

@@ -60,8 +60,18 @@
 
         @if (store.isAdmin()) {
           <p class="font-body text-[14px] leading-[20px] text-light-on-surface-variant">
-            Modalità Admin attiva. Puoi modificare la foto di copertina della home, aggiungere o modificare famiglie (nome e foto), generare il link personale per ogni famiglia, cambiare nomi e foto dei partecipanti e rimuovere nominativi.
+            Modalità Admin attiva. Puoi modificare la foto di copertina della home, aggiungere o modificare famiglie (nome e foto), generare il link personale per ogni famiglia, cambiare nomi e foto dei partecipanti, rimuovere nominativi e vedere gli accessi delle famiglie.
           </p>
+          <a
+            routerLink="/accessi"
+            (click)="closeAdminModal()"
+            class="w-full inline-flex items-center justify-center gap-2 min-h-[44px] rounded-full bg-light-surface-container text-light-on-surface font-label text-[14px] font-bold hover:bg-light-surface-container-high"
+          >
+            <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true"
+              >visibility</mat-icon
+            >
+            <span>Riepilogo accessi famiglie</span>
+          </a>
           <div class="grid grid-cols-2 gap-2">
             <button
               type="button"

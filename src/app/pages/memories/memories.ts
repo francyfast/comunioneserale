@@ -170,6 +170,8 @@ export class Memories {
   );
 
   constructor() {
+    this.store.ensurePhotosListener();
+
     this.route.queryParamMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => {

@@ -12,4 +12,5 @@ export const dirtyDozenCases = [
   { id: 11, name: 'Value poisoning on allowed update key', expected: 'PERMISSION_DENIED' },
   { id: 12, name: 'Immutable field tampering (familyId/eventId)', expected: 'PERMISSION_DENIED' },
   { id: 13, name: 'Malicious heroImageUrl on event (non-image / oversized payload)', expected: 'PERMISSION_DENIED' },
+  { id: 14, name: 'Visit log forged/edited/pointing to missing family', expected: 'PERMISSION_DENIED' },
 ] as const;

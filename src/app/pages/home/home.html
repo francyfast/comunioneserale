@@ -454,8 +454,8 @@
             Lasciami i tuoi ricordi
           </h2>
           <p class="font-body text-[14px] text-light-on-surface-variant">
-            @if (store.photos().length > 0) {
-              {{ store.photos().length }} {{ store.photos().length === 1 ? 'foto condivisa' : 'foto condivise' }} in qualità originale nel collage della giornata.
+            @if (store.photoCount() > 0) {
+              {{ store.photoCount() }} {{ store.photoCount() === 1 ? 'foto condivisa' : 'foto condivise' }} in qualità originale nel collage della giornata.
             } @else {
               Condividi gli scatti più belli della giornata in qualità originale nel collage unico dell'evento.
             }

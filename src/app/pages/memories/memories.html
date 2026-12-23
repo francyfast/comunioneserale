@@ -170,7 +170,7 @@
       </section>
     }
 
-    @if (store.isLoadingCloud()) {
+    @if (store.isLoadingCloud() || store.photosLoading()) {
       <section
         class="rounded-[20px] bg-light-surface-container-lowest border border-light-outline-variant p-10 flex flex-col items-center gap-2 text-center"
       >

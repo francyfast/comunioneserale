@@ -159,6 +159,23 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
+    // Visit log entries: familyId is '' for anonymous visitors (no personal link).
+    function isValidVisit(data, eventId) {
+      return data.keys().hasAll([
+          'id', 'eventId', 'familyId', 'userAgent', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'eventId', 'familyId', 'userAgent', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.eventId) &&
+        data.eventId == eventId &&
+        data.familyId is string && data.familyId.size() <= 128 &&
+        (data.familyId == '' || isValidId(data.familyId)) &&
+        data.userAgent is string && data.userAgent.size() <= 300 &&
+        data.createdAt is timestamp;
+    }
+
     // ---- Centralized Public Event (Open Access Requested by User) ----
     match /events/{eventId} {
       allow get: if isPublicSharedEventId(eventId) &&
@@ -307,6 +324,35 @@ service cloud.firestore {
           isValidId(eventId) &&
           isValidId(photoId) &&
           isSharedEvent(eventId);
+      }
+
+      // ---- Family Visit Log (append-only, admin summary) ----
+      match /visits/{visitId} {
+        allow get: if isPublicSharedEventId(eventId) &&
+          isValidId(eventId) &&
+          isValidId(visitId) &&
+          (resource == null || (existing().eventId == eventId && isSharedEvent(eventId)));
+
+        allow list: if isPublicSharedEventId(eventId) &&
+          isValidId(eventId) &&
+          existing().eventId == eventId &&
+          isSharedEvent(eventId);
+
+        allow create: if isPublicSharedEventId(eventId) &&
+          isValidId(eventId) &&
+          isValidId(visitId) &&
+          isValidVisit(incoming(), eventId) &&
+          incoming().id == visitId &&
+          incoming().createdAt == request.time &&
+          isSharedEvent(eventId) &&
+          (
+            incoming().familyId == '' ||
+            exists(/databases/$(database)/documents/events/$(eventId)/families/$(incoming().familyId))
+          );
+
+        allow update: if false;
+
+        allow delete: if false;
       }
     }
 

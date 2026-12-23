@@ -9,6 +9,7 @@
 6. `intolerances` is strictly bounded (`size() <= 15`, non-empty first element string `1..60` chars), `notes` `<= 500` chars, `photoUrl` starts with `https://`.
 7. `id`, `eventId`, `familyId`, `parentId`, `organizerUid`, `createdBy`, and `createdAt` are immutable after creation. All timestamps MUST match `request.time`.
 8. The optional `heroImageUrl` field on `/events/{eventId}` (home cover image set from the Admin area) accepts only `https://` links (8..1000 chars) or base64 JPEG/PNG/WebP data URLs up to 320000 chars. Along with `title` and `dateLabel`, it is the only mutable field on the event document; every other key is immutable on update.
+9. `/events/{eventId}/visits/{visitId}` is an append-only access log for the admin summary. `familyId` is either an existing family id (`exists(.../families/$(familyId))`) or the empty string for anonymous visitors. Documents carry `createdAt == request.time` and can never be updated or deleted by clients. The log stores only `familyId`, a truncated `userAgent` (<= 300 chars) and the server timestamp — no credentials, tokens, names or IP-derived identifiers.
 
 ## 2. The "Dirty Dozen" Adversarial Payloads
 1. Unauthenticated read/list on `/events/prima-comunione/families` -> `PERMISSION_DENIED`

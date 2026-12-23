@@ -23,6 +23,7 @@ import {
 } from '../../components/image-cropper/image-cropper';
 import { getInitials, loadImageFile } from '../../image-utils';
 import {
+  FAMILY_PHOTO_CROP,
   FIELD_LIMITS,
   Participant,
   ParticipantNode,
@@ -502,10 +503,10 @@ export class FamilyDetail {
         source,
         title: this.family()?.title || 'Foto famiglia',
         shape: 'rect',
-        outputWidth: 640,
-        outputHeight: 420,
-        quality: 0.74,
-        maxChars: FIELD_LIMITS.familyPhotoMax - 5000,
+        outputWidth: FAMILY_PHOTO_CROP.outputWidth,
+        outputHeight: FAMILY_PHOTO_CROP.outputHeight,
+        quality: FAMILY_PHOTO_CROP.quality,
+        maxChars: FIELD_LIMITS.familyPhotoCropMax,
       });
     } catch (err) {
       this.familyPhotoError.set(

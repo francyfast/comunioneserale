@@ -1,0 +1,214 @@
+<div
+  class="w-full max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 md:px-8 pb-12 flex flex-col min-h-screen gap-5 animate-surface-enter"
+>
+  <header class="pt-6 pb-1 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+      <a
+        routerLink="/"
+        aria-label="Torna alla home"
+        class="w-10 h-10 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface flex items-center justify-center shrink-0 hover:border-light-primary transition-colors"
+      >
+        <mat-icon class="material-symbols-outlined text-[20px]" aria-hidden="true"
+          >arrow_back</mat-icon
+        >
+      </a>
+      <div class="min-w-0">
+        <span class="font-label text-[12px] font-bold text-light-primary"
+          >Solo Admin</span
+        >
+        <h1
+          class="font-headline text-[24px] leading-[30px] font-bold text-light-on-surface truncate"
+        >
+          Accessi delle famiglie
+        </h1>
+      </div>
+    </div>
+
+    @if (store.isAdmin()) {
+      <span
+        class="inline-flex items-center gap-1 px-3 min-h-[34px] rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-[12px] font-bold shrink-0"
+      >
+        <mat-icon class="material-symbols-outlined text-[16px]" aria-hidden="true"
+          >admin_panel_settings</mat-icon
+        >
+        Admin attivo
+      </span>
+    }
+  </header>
+
+  @if (!store.isAdmin()) {
+    <section
+      class="rounded-[24px] bg-light-surface-container-lowest border border-light-outline-variant p-6 md:p-8 text-center shadow-sm flex flex-col items-center gap-3"
+    >
+      <div
+        class="w-12 h-12 rounded-full bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center"
+      >
+        <mat-icon class="material-symbols-outlined text-[24px]" aria-hidden="true"
+          >lock</mat-icon
+        >
+      </div>
+      <h2 class="font-headline text-[20px] font-bold text-light-on-surface">
+        Riepilogo riservato all'admin
+      </h2>
+      <p class="font-body text-[14px] text-light-on-surface-variant max-w-sm">
+        Attiva la modalità Admin per vedere quante volte ogni famiglia ha
+        aperto l'app.
+      </p>
+      <button
+        type="button"
+        (click)="openAdmin()"
+        class="inline-flex items-center gap-1.5 px-5 min-h-[44px] rounded-full bg-light-primary text-light-on-primary font-label text-[14px] font-bold cursor-pointer"
+      >
+        <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true"
+          >admin_panel_settings</mat-icon
+        >
+        <span>Attiva Admin</span>
+      </button>
+    </section>
+  } @else if (store.visitsError(); as errText) {
+    <section
+      class="rounded-[24px] bg-light-error-container/50 border border-light-error/30 p-6 text-center flex flex-col items-center gap-2"
+    >
+      <p class="font-body text-[14px] font-bold text-light-on-error-container">
+        {{ errText }}
+      </p>
+      <p class="font-body text-[13px] text-light-on-surface-variant">
+        Se è la prima volta, pubblica le regole aggiornate con
+        <code class="font-mono">deploy.ps1 -WithRules</code>.
+      </p>
+    </section>
+  } @else if (store.isLoadingCloud() || store.visitsLoading()) {
+    <section
+      class="rounded-[24px] bg-light-surface-container-lowest border border-light-outline-variant p-10 text-center flex flex-col items-center gap-2"
+    >
+      <mat-icon
+        class="material-symbols-outlined text-light-primary text-[28px] animate-spin"
+        aria-hidden="true"
+        >progress_activity</mat-icon
+      >
+      <p class="font-body text-[14px] text-light-on-surface-variant">
+        Caricamento del registro accessi...
+      </p>
+    </section>
+  } @else {
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div
+        class="rounded-[18px] bg-light-surface-container-lowest border border-light-outline-variant p-4 shadow-sm flex flex-col gap-1"
+      >
+        <span class="font-label text-[12px] font-bold text-light-on-surface-variant"
+          >Accessi totali</span
+        >
+        <span class="font-headline text-[28px] leading-[32px] font-bold text-light-on-surface tabular-nums">{{
+          totalVisits()
+        }}</span>
+      </div>
+      <div
+        class="rounded-[18px] bg-light-surface-container-lowest border border-light-outline-variant p-4 shadow-sm flex flex-col gap-1"
+      >
+        <span class="font-label text-[12px] font-bold text-light-on-surface-variant"
+          >Oggi</span
+        >
+        <span class="font-headline text-[28px] leading-[32px] font-bold text-light-tertiary tabular-nums">{{
+          todayVisits()
+        }}</span>
+      </div>
+      <div
+        class="rounded-[18px] bg-light-surface-container-lowest border border-light-outline-variant p-4 shadow-sm flex flex-col gap-1"
+      >
+        <span class="font-label text-[12px] font-bold text-light-on-surface-variant"
+          >Famiglie aperte</span
+        >
+        <span class="font-headline text-[28px] leading-[32px] font-bold text-light-on-surface tabular-nums">{{
+          familiesSeen()
+        }}</span>
+      </div>
+      <div
+        class="rounded-[18px] bg-light-surface-container-lowest border border-light-outline-variant p-4 shadow-sm flex flex-col gap-1"
+      >
+        <span class="font-label text-[12px] font-bold text-light-on-surface-variant"
+          >Mai aperte</span
+        >
+        <span class="font-headline text-[28px] leading-[32px] font-bold text-light-on-surface-variant tabular-nums">{{
+          familiesNeverSeen()
+        }}</span>
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-3">
+      <h2
+        class="font-headline text-[20px] leading-[26px] font-bold text-light-on-surface"
+      >
+        Dettaglio per famiglia
+      </h2>
+
+      <div
+        class="rounded-[20px] bg-light-surface-container-lowest border border-light-outline-variant shadow-sm overflow-hidden"
+      >
+        @for (row of rows(); track row.familyId; let last = $last) {
+          <div
+            class="flex items-center justify-between gap-3 px-4 py-3"
+            [class.border-b]="!last"
+            [class.border-light-outline-variant]="!last"
+          >
+            <div class="flex items-center gap-3 min-w-0">
+              <div
+                class="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+                [class.bg-light-tertiary/15]="row.total > 0"
+                [class.text-light-tertiary]="row.total > 0"
+                [class.bg-light-surface-container]="row.total === 0"
+                [class.text-light-on-surface-variant]="row.total === 0"
+              >
+                <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true">{{
+                  row.total > 0 ? 'visibility' : 'visibility_off'
+                }}</mat-icon>
+              </div>
+              <div class="flex flex-col min-w-0">
+                <span
+                  class="font-label text-[14px] font-bold text-light-on-surface truncate"
+                  >{{ row.title }}</span
+                >
+                <span class="font-body text-[12px] text-light-on-surface-variant">
+                  Ultimo accesso: {{ formatLast(row.lastVisitMs) }}
+                </span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-4 shrink-0 text-right">
+              <div class="flex flex-col">
+                <span
+                  class="font-headline text-[16px] font-bold text-light-on-surface tabular-nums"
+                  >{{ row.total }}</span
+                >
+                <span class="font-label text-[11px] text-light-on-surface-variant"
+                  >totali</span
+                >
+              </div>
+              <div class="flex flex-col">
+                <span
+                  class="font-headline text-[16px] font-bold tabular-nums"
+                  [class.text-light-tertiary]="row.today > 0"
+                  [class.text-light-on-surface-variant]="row.today === 0"
+                  >{{ row.today }}</span
+                >
+                <span class="font-label text-[11px] text-light-on-surface-variant"
+                  >oggi</span
+                >
+              </div>
+            </div>
+          </div>
+        } @empty {
+          <p class="px-4 py-6 font-body text-[14px] text-light-on-surface-variant text-center">
+            Nessun nucleo familiare presente.
+          </p>
+        }
+      </div>
+
+      <p class="font-body text-[12px] leading-[17px] text-light-on-surface-variant px-1">
+        Viene contata una visita per ogni apertura dell'app con il link
+        personale della famiglia; le aperture senza link vengono registrate
+        come "Ospiti anonimi". Le riaperture nella stessa sessione del browser
+        non incrementano il conteggio.
+      </p>
+    </section>
+  }
+</div>
