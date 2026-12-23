@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -25,7 +26,7 @@ import {
   EVENT_LOCATION,
   FIELD_LIMITS,
   FamilyWithStats,
-  HERO_CHILDREN_URL,
+  HERO_PHOTO_CROP,
 } from '../../models';
 
 @Component({
@@ -42,7 +43,7 @@ export class Home {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly heroImageUrl = HERO_CHILDREN_URL;
+  protected readonly heroImage = this.store.heroImage;
   protected readonly location = EVENT_LOCATION;
   protected readonly fieldLimits = FIELD_LIMITS;
   protected readonly heroImageFailed = signal(false);
@@ -50,6 +51,14 @@ export class Home {
 
   protected readonly searchControl = new FormControl('', { nonNullable: true });
   protected readonly searchQuery = signal('');
+
+  // Admin modal for the home cover image (URL or cropped upload)
+  protected readonly heroModalOpen = signal(false);
+  protected readonly heroPhotoDraft = signal('');
+  protected readonly heroPhotoError = signal<string | null>(null);
+  protected readonly isProcessingHeroPhoto = signal(false);
+  protected readonly isSavingHero = signal(false);
+  protected readonly heroUrlControl = new FormControl('', { nonNullable: true });
 
   // Admin modal for creating or editing a family (name + photo)
   protected readonly familyModalOpen = signal(false);
@@ -60,6 +69,7 @@ export class Home {
   protected readonly isSavingFamily = signal(false);
   protected readonly confirmDeleteFamily = signal(false);
   protected readonly cropperRequest = signal<ImageCropperRequest | null>(null);
+  private readonly cropperTarget = signal<'family' | 'hero'>('family');
   protected readonly familyForm = new FormGroup({
     title: new FormControl('', {
       nonNullable: true,
@@ -115,11 +125,20 @@ export class Home {
       .subscribe((value) => {
         this.searchQuery.set(value);
       });
+
+    // Retry the <img> whenever the cover image changes (e.g. another admin
+    // saved a new one through the live Firestore listener).
+    effect(() => {
+      this.store.heroImage();
+      this.heroImageFailed.set(false);
+    });
   }
 
   protected onEscape(): void {
     if (this.cropperRequest()) {
       this.cropperRequest.set(null);
+    } else if (this.heroModalOpen()) {
+      this.closeHeroModal();
     } else if (this.familyModalOpen()) {
       this.closeFamilyModal();
     }
@@ -131,6 +150,89 @@ export class Home {
 
   protected clearSearch(): void {
     this.searchControl.setValue('');
+  }
+
+  // ---- Home cover image (admin) ----
+
+  protected openHeroModal(): void {
+    if (!this.store.isAdmin()) return;
+    const stored = this.store.heroImageUrl();
+    this.heroPhotoDraft.set(stored);
+    this.heroUrlControl.setValue(stored.startsWith('https://') ? stored : '');
+    this.heroPhotoError.set(null);
+    this.heroModalOpen.set(true);
+  }
+
+  protected closeHeroModal(): void {
+    this.heroModalOpen.set(false);
+    this.heroPhotoError.set(null);
+    this.heroPhotoDraft.set('');
+    this.heroUrlControl.setValue('');
+  }
+
+  protected async onHeroPhotoSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+
+    this.isProcessingHeroPhoto.set(true);
+    this.heroPhotoError.set(null);
+    try {
+      const source = await loadImageFile(file);
+      this.cropperTarget.set('hero');
+      this.cropperRequest.set({
+        source,
+        title: 'Foto di copertina',
+        shape: 'rect',
+        outputWidth: HERO_PHOTO_CROP.outputWidth,
+        outputHeight: HERO_PHOTO_CROP.outputHeight,
+        quality: HERO_PHOTO_CROP.quality,
+        maxChars: FIELD_LIMITS.eventHeroPhotoMax - 5000,
+      });
+    } catch (err) {
+      this.heroPhotoError.set(
+        err instanceof Error ? err.message : 'Errore nel caricamento foto.',
+      );
+    } finally {
+      this.isProcessingHeroPhoto.set(false);
+    }
+  }
+
+  protected applyHeroPhotoUrl(): void {
+    const url = this.heroUrlControl.value.trim();
+    if (!url) return;
+    if (!url.startsWith('https://')) {
+      this.heroPhotoError.set("L'URL deve iniziare con https://");
+      return;
+    }
+    this.heroPhotoError.set(null);
+    this.heroPhotoDraft.set(url);
+  }
+
+  protected useDefaultHeroPhoto(): void {
+    this.heroPhotoDraft.set('');
+    this.heroUrlControl.setValue('');
+    this.heroPhotoError.set(null);
+  }
+
+  protected async saveHeroImage(): Promise<void> {
+    if (!this.store.isAdmin() || this.isSavingHero()) return;
+    const urlInput = this.heroUrlControl.value.trim();
+    if (urlInput && !urlInput.startsWith('https://')) {
+      this.heroPhotoError.set("L'URL deve iniziare con https://");
+      return;
+    }
+    const finalUrl = urlInput || this.heroPhotoDraft();
+    this.isSavingHero.set(true);
+    try {
+      const ok = await this.store.updateHeroImage(finalUrl);
+      if (ok) {
+        this.closeHeroModal();
+      }
+    } finally {
+      this.isSavingHero.set(false);
+    }
   }
 
   protected statusLabel(family: FamilyWithStats): string {
@@ -207,6 +309,7 @@ export class Home {
     this.familyPhotoError.set(null);
     try {
       const source = await loadImageFile(file);
+      this.cropperTarget.set('family');
       this.cropperRequest.set({
         source,
         title: 'Foto famiglia',
@@ -225,10 +328,16 @@ export class Home {
     }
   }
 
-  protected onFamilyPhotoCropped(dataUrl: string): void {
-    this.familyPhotoDraft.set(dataUrl);
-    this.familyForm.controls.photoUrlInput.setValue('');
-    this.familyPhotoError.set(null);
+  protected onPhotoCropped(dataUrl: string): void {
+    if (this.cropperTarget() === 'hero') {
+      this.heroPhotoDraft.set(dataUrl);
+      this.heroUrlControl.setValue('');
+      this.heroPhotoError.set(null);
+    } else {
+      this.familyPhotoDraft.set(dataUrl);
+      this.familyForm.controls.photoUrlInput.setValue('');
+      this.familyPhotoError.set(null);
+    }
     this.cropperRequest.set(null);
   }
 

@@ -59,13 +59,14 @@ service cloud.firestore {
         ]) &&
         data.keys().hasOnly([
           'id', 'title', 'dateLabel', 'organizerUid', 'accessMode',
-          'createdAt', 'updatedAt'
+          'heroImageUrl', 'createdAt', 'updatedAt'
         ]) &&
         isValidId(data.id) &&
         data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
         data.dateLabel is string && data.dateLabel.size() >= 1 && data.dateLabel.size() <= 80 &&
         isValidId(data.organizerUid) &&
         data.accessMode == 'shared' &&
+        (!('heroImageUrl' in data) || isValidPhotoUrl(data.heroImageUrl, 320000)) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -181,7 +182,7 @@ service cloud.firestore {
         incoming().organizerUid == existing().organizerUid &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'dateLabel', 'updatedAt']);
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'dateLabel', 'heroImageUrl', 'updatedAt']);
 
       allow delete: if false;
 

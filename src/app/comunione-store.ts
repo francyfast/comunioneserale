@@ -33,6 +33,7 @@ import {
   Family,
   FamilyUpdate,
   FamilyWithStats,
+  HERO_CHILDREN_URL,
   NewEventPhotoInput,
   OperationType,
   Participant,
@@ -83,9 +84,18 @@ export class ComunioneStore {
   readonly photos = signal<EventPhoto[]>([]);
   readonly photosError = signal<string | null>(null);
 
+  // Admin-editable home cover image, stored on the shared event document.
+  // Empty string means "use the built-in default image".
+  readonly heroImageUrl = signal('');
+  readonly heroImage = computed(
+    () => this.heroImageUrl().trim() || HERO_CHILDREN_URL,
+  );
+  readonly isSavingHeroImage = signal(false);
+
   private unsubFamilies: Unsubscribe | null = null;
   private unsubParticipants: Unsubscribe | null = null;
   private unsubPhotos: Unsubscribe | null = null;
+  private unsubEvent: Unsubscribe | null = null;
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
 
   private readonly actorId = computed(() =>
@@ -277,6 +287,10 @@ export class ComunioneStore {
       this.unsubPhotos();
       this.unsubPhotos = null;
     }
+    if (this.unsubEvent) {
+      this.unsubEvent();
+      this.unsubEvent = null;
+    }
   }
 
   private extractErrorCode(error: unknown): string {
@@ -309,10 +323,14 @@ export class ComunioneStore {
         this.eventExists.set(false);
         this.families.set([]);
         this.participants.set([]);
+        this.heroImageUrl.set('');
         this.isLoadingCloud.set(false);
         return;
       }
 
+      this.heroImageUrl.set(
+        String(eventSnap.data()?.['heroImageUrl'] ?? ''),
+      );
       this.eventExists.set(true);
       this.attachLiveListeners();
     } catch (error) {
@@ -337,6 +355,20 @@ export class ComunioneStore {
         this.isLoadingCloud.set(false);
       }
     };
+
+    const eventPath = `events/${SHARED_EVENT_ID}`;
+    this.unsubEvent = onSnapshot(
+      doc(db, 'events', SHARED_EVENT_ID),
+      (snapshot) => {
+        if (!snapshot.exists()) return;
+        this.heroImageUrl.set(
+          String(snapshot.data()?.['heroImageUrl'] ?? ''),
+        );
+      },
+      (error) => {
+        this.logHandledError(error, OperationType.GET, eventPath);
+      },
+    );
 
     const familiesPath = `events/${SHARED_EVENT_ID}/families`;
     const familiesQuery = query(
@@ -750,6 +782,56 @@ export class ComunioneStore {
       );
       this.logHandledError(error, OperationType.DELETE, fPath);
       return false;
+    }
+  }
+
+  /**
+   * Updates the home cover image stored on the shared event document.
+   * Pass an empty string to restore the built-in default image.
+   */
+  async updateHeroImage(url: string): Promise<boolean> {
+    if (!this.isAdmin() || !this.eventExists()) return false;
+
+    const trimmed = url.trim();
+    const cleaned = this.sanitizePhotoUrl(
+      trimmed,
+      FIELD_LIMITS.eventHeroPhotoMax,
+    );
+    if (trimmed && !cleaned) {
+      this.showToast(
+        "Foto di copertina non valida: usa un link https:// o un'immagine JPEG/PNG/WebP",
+        'error',
+      );
+      return false;
+    }
+
+    const path = `events/${SHARED_EVENT_ID}`;
+    this.isSavingHeroImage.set(true);
+    try {
+      await updateDoc(doc(db, 'events', SHARED_EVENT_ID), {
+        heroImageUrl: cleaned,
+        updatedAt: serverTimestamp(),
+      });
+      this.heroImageUrl.set(cleaned);
+      this.showToast(
+        cleaned
+          ? 'Foto di copertina aggiornata'
+          : 'Foto di copertina ripristinata',
+        'success',
+      );
+      return true;
+    } catch (error) {
+      const code = this.extractErrorCode(error);
+      this.showToast(
+        code === 'permission-denied'
+          ? 'Permesso negato: pubblica le regole Firestore aggiornate con deploy.ps1 -WithRules'
+          : 'Errore nel salvataggio della foto di copertina',
+        'error',
+      );
+      this.logHandledError(error, OperationType.UPDATE, path);
+      return false;
+    } finally {
+      this.isSavingHeroImage.set(false);
     }
   }
 

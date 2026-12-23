@@ -149,6 +149,7 @@ export interface FirestoreErrorInfo {
 export const FIELD_LIMITS = {
   familyTitleMax: 100,
   familyPhotoMax: 350000,
+  eventHeroPhotoMax: 320000,
   participantPhotoMax: 200000,
   photoUrlMax: 350000,
   searchKeywordsMax: 300,
@@ -173,5 +174,14 @@ export const STANDARD_INTOLERANCES = [
 export const WATERCOLOR_BG_URL =
   'https://lh3.googleusercontent.com/aida/ALJJyrDw0dDtf4nnDwKvmEWBi6N-YEKEsyeG_yW7HsGTxWJQY4LG8NvrWL5EHDtRqCqzLVRXnKImNHfxa1aDCZWujbn5hgpeyK-f590TWnjJAz-frYte1VdsvDYxXrkOvf_uaCSjAnstrpybC-4QdUbqTgKILhORiiZsPV6MJftKea9KxpGsecxrH0TvtS6eXyZlr4Mb3RPD0ypMRW7eCMcSnf1GzaC7Nj5m5SC1BR_JdtOr46sSfKgO_uAU';
 
+// Default cover image for the home page. Used until an admin saves a custom
+// heroImageUrl on the shared event document (see `events/{SHARED_EVENT_ID}`).
 export const HERO_CHILDREN_URL =
   'https://lh3.googleusercontent.com/aida/ALJJyrAQ1Jr_bWL7jhJN2XK7mqOS5SKUn_hFes0CYU-9qufhoYDJyNEFhMbjtVKB-lat9auqlxtt7hBFhrv7fctxOlrmOMa6LeWCL9yoj2IwXgp8458oSqnWi6uMRgrnYO8Bgc7B_NPnmpJ7kFqtErbzqG0QurGzAI_7Rv_P6EK8Uf_1Q3sA5TiAdJJidmVi9BQfV8F9OCMev3R_NdPrAkjHw8TefqoLFb_rNRBFpy6dgrY4xgGQDQ94wew';
+
+// Hero photo crop geometry (16:9), shared by the home admin modal.
+export const HERO_PHOTO_CROP = {
+  outputWidth: 1280,
+  outputHeight: 720,
+  quality: 0.72,
+} as const;

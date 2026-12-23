@@ -8,6 +8,7 @@
 5. Verified users can create participants (`createdBy == request.auth.uid`, `updatedBy == request.auth.uid`), update RSVP/dietary/note fields (`updatedBy == request.auth.uid`), and delete participants they created (`existing().createdBy == request.auth.uid`) or any participant if `isAdmin()`.
 6. `intolerances` is strictly bounded (`size() <= 15`, non-empty first element string `1..60` chars), `notes` `<= 500` chars, `photoUrl` starts with `https://`.
 7. `id`, `eventId`, `familyId`, `parentId`, `organizerUid`, `createdBy`, and `createdAt` are immutable after creation. All timestamps MUST match `request.time`.
+8. The optional `heroImageUrl` field on `/events/{eventId}` (home cover image set from the Admin area) accepts only `https://` links (8..1000 chars) or base64 JPEG/PNG/WebP data URLs up to 320000 chars. Along with `title` and `dateLabel`, it is the only mutable field on the event document; every other key is immutable on update.
 
 ## 2. The "Dirty Dozen" Adversarial Payloads
 1. Unauthenticated read/list on `/events/prima-comunione/families` -> `PERMISSION_DENIED`

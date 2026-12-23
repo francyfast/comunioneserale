@@ -11,4 +11,5 @@ export const dirtyDozenCases = [
   { id: 10, name: 'Array bomb on intolerances (> 15 items)', expected: 'PERMISSION_DENIED' },
   { id: 11, name: 'Value poisoning on allowed update key', expected: 'PERMISSION_DENIED' },
   { id: 12, name: 'Immutable field tampering (familyId/eventId)', expected: 'PERMISSION_DENIED' },
+  { id: 13, name: 'Malicious heroImageUrl on event (non-image / oversized payload)', expected: 'PERMISSION_DENIED' },
 ] as const;
