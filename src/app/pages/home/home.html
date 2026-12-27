@@ -91,6 +91,8 @@
             >
             <span>{{ location.name }}</span>
           </a>
+
+          <app-install-app-button />
         </div>
 
         @if (store.eventExists()) {
@@ -290,23 +292,18 @@
           </div>
         } @else if (store.hasValidSharedLink()) {
           <div
-            class="rounded-[20px] bg-light-tertiary/10 border-2 border-light-tertiary/40 p-4 md:p-5 flex items-start gap-3 shadow-sm"
+            class="rounded-[20px] bg-light-tertiary/10 border-2 border-light-tertiary/40 p-4 md:p-5 flex items-center gap-3 shadow-sm"
           >
             <div
               class="w-10 h-10 rounded-full bg-light-tertiary text-light-on-tertiary flex items-center justify-center shrink-0"
             >
               <mat-icon class="material-symbols-outlined text-[20px]" aria-hidden="true"
-                >lock_open</mat-icon
+                >touch_app</mat-icon
               >
             </div>
-            <div class="flex flex-col gap-0.5">
-              <span class="font-label text-[12px] font-bold text-light-tertiary"
-                >Link di modifica condiviso attivo</span
-              >
-              <p class="font-body text-[14px] leading-[20px] text-light-on-surface">
-                Apri il tuo nucleo familiare qui sotto per confermare presenze, caricare foto e aggiungere preferenze.
-              </p>
-            </div>
+            <p class="font-body text-[14px] leading-[20px] text-light-on-surface">
+              Apri il tuo nucleo familiare qui sotto per confermare presenze, caricare foto e aggiungere preferenze.
+            </p>
           </div>
         } @else if (invalidTokenNotice()) {
           <div

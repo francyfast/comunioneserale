@@ -21,6 +21,7 @@ import {
   ImageCropper,
   ImageCropperRequest,
 } from '../../components/image-cropper/image-cropper';
+import { InstallAppButton } from '../../components/install-app-button/install-app-button';
 import { loadImageFile } from '../../image-utils';
 import {
   EVENT_LOCATION,
@@ -32,7 +33,13 @@ import {
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, ReactiveFormsModule, MatIconModule, ImageCropper],
+  imports: [
+    RouterLink,
+    ReactiveFormsModule,
+    MatIconModule,
+    ImageCropper,
+    InstallAppButton,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home.html',
   host: {
