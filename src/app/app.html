@@ -60,8 +60,18 @@
 
         @if (store.isAdmin()) {
           <p class="font-body text-[14px] leading-[20px] text-light-on-surface-variant">
-            Modalità Admin attiva. Puoi modificare la foto di copertina della home, aggiungere o modificare famiglie (nome e foto), generare il link personale per ogni famiglia, cambiare nomi e foto dei partecipanti, rimuovere nominativi e vedere gli accessi delle famiglie.
+            Modalità Admin attiva. Puoi modificare la foto di copertina della home, aggiungere o modificare famiglie (nome e foto), condividere un link unico per modificare tutte le famiglie oppure un link personale per singola famiglia, cambiare nomi e foto dei partecipanti, rimuovere nominativi e vedere gli accessi.
           </p>
+          <button
+            type="button"
+            (click)="openSharedLinkModal()"
+            class="w-full inline-flex items-center justify-center gap-2 min-h-[44px] rounded-full bg-light-tertiary text-light-on-tertiary font-label text-[14px] font-bold hover:brightness-95 cursor-pointer"
+          >
+            <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true"
+              >share</mat-icon
+            >
+            <span>Link modifica tutte le famiglie</span>
+          </button>
           <a
             routerLink="/accessi"
             (click)="closeAdminModal()"
@@ -129,6 +139,114 @@
               </button>
             </div>
           </form>
+        }
+      </div>
+    </div>
+  }
+
+  @if (sharedLinkModalOpen() && store.isAdmin()) {
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="shared-link-modal-title"
+      class="fixed inset-0 z-50 flex items-center justify-center p-4"
+    >
+      <button
+        type="button"
+        aria-label="Chiudi condivisione link generale"
+        (click)="closeSharedLinkModal()"
+        class="fixed inset-0 bg-light-on-surface/50 backdrop-blur-[1px] cursor-default"
+      ></button>
+
+      <div
+        class="relative z-10 w-full max-w-md rounded-[28px] bg-light-surface-container-lowest border border-light-outline-variant p-6 shadow-xl flex flex-col gap-4 animate-sheet-enter"
+      >
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-light-outline-variant">
+          <div class="min-w-0">
+            <span class="font-label text-[12px] font-bold text-light-tertiary">Link unico condiviso</span>
+            <h2
+              id="shared-link-modal-title"
+              class="font-headline text-[22px] leading-[28px] font-bold text-light-on-surface truncate"
+            >
+              Modifica tutte le famiglie
+            </h2>
+          </div>
+          <button
+            type="button"
+            (click)="closeSharedLinkModal()"
+            aria-label="Chiudi"
+            class="w-9 h-9 rounded-full bg-light-surface-container text-light-on-surface flex items-center justify-center cursor-pointer shrink-0"
+          >
+            <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true">close</mat-icon>
+          </button>
+        </div>
+
+        <p class="font-body text-[14px] leading-[20px] text-light-on-surface-variant">
+          Chi apre questo link entra nella <strong>Home</strong> e può modificare presenze, foto, preferenze <strong>“Dimmi di te”</strong> e aggiungere partecipanti in <strong>tutti i nuclei familiari</strong>. Eliminazioni, modifica nome/foto dei nuclei, copertina e registro accessi restano solo per Admin.
+        </p>
+
+        @if (isGeneratingSharedLink()) {
+          <div class="py-4 flex items-center justify-center gap-2 text-light-primary font-label text-[13px] font-bold">
+            <mat-icon class="material-symbols-outlined text-[20px] animate-spin" aria-hidden="true">progress_activity</mat-icon>
+            <span>Generazione link in corso...</span>
+          </div>
+        } @else if (sharedEditUrl()) {
+          <input
+            type="text"
+            readonly
+            [value]="sharedEditUrl()"
+            aria-label="Link condiviso di modifica per tutte le famiglie"
+            class="w-full px-3.5 py-2.5 rounded-[12px] bg-light-surface-container-low border border-light-outline-variant font-mono text-[12px] text-light-on-surface"
+          />
+
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              (click)="copySharedLink()"
+              class="inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-full bg-light-primary text-light-on-primary font-label text-[13px] font-bold hover:bg-light-primary-container cursor-pointer"
+            >
+              <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true">content_copy</mat-icon>
+              <span>Copia link</span>
+            </button>
+
+            <a
+              [href]="sharedWhatsAppUrl()"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-full bg-light-tertiary text-light-on-tertiary font-label text-[13px] font-bold hover:brightness-95"
+            >
+              <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true">chat</mat-icon>
+              <span>WhatsApp</span>
+            </a>
+          </div>
+
+          @if (canNativeShare) {
+            <button
+              type="button"
+              (click)="nativeShareSharedLink()"
+              class="w-full inline-flex items-center justify-center gap-1.5 min-h-[42px] rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-[13px] font-bold hover:brightness-95 cursor-pointer"
+            >
+              <mat-icon class="material-symbols-outlined text-[18px]" aria-hidden="true">share</mat-icon>
+              <span>Condividi dal dispositivo</span>
+            </button>
+          }
+
+          <button
+            type="button"
+            (click)="regenerateSharedLink()"
+            class="w-full inline-flex items-center justify-center gap-1.5 min-h-[40px] rounded-full text-light-on-surface-variant hover:text-light-primary font-label text-[12px] font-bold cursor-pointer"
+          >
+            <mat-icon class="material-symbols-outlined text-[16px]" aria-hidden="true">refresh</mat-icon>
+            <span>Rigenera nuovo link (annulla il precedente)</span>
+          </button>
+        } @else {
+          <button
+            type="button"
+            (click)="regenerateSharedLink()"
+            class="w-full min-h-[44px] rounded-full bg-light-primary text-light-on-primary font-label text-[14px] font-bold cursor-pointer"
+          >
+            Genera link adesso
+          </button>
         }
       </div>
     </div>

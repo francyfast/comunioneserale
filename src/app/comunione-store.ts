@@ -108,6 +108,11 @@ export class ComunioneStore {
   );
   readonly isSavingHeroImage = signal(false);
 
+  // Shared edit token stored on the event document: lets anyone with the
+  // general link edit all families (RSVPs, photo, preferences, add
+  // participants) without unlocking Admin-only actions.
+  readonly sharedEditToken = signal('');
+
   private unsubFamilies: Unsubscribe | null = null;
   private unsubParticipants: Unsubscribe | null = null;
   private unsubPhotos: Unsubscribe | null = null;
@@ -123,7 +128,11 @@ export class ComunioneStore {
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
 
   private readonly actorId = computed(() =>
-    this.isAdmin() ? 'admin-ui' : 'family-link',
+    this.isAdmin()
+      ? 'admin-ui'
+      : this.hasValidSharedLink()
+        ? 'shared-link'
+        : 'family-link',
   );
 
   readonly familiesWithStats = computed<FamilyWithStats[]>(() => {
@@ -217,6 +226,11 @@ export class ComunioneStore {
     }));
   }
 
+  readonly hasValidSharedLink = computed(() => {
+    const token = this.sharedEditToken();
+    return Boolean(token) && this.activeTokenKey() === token;
+  });
+
   hasValidFamilyLink(family: Family | undefined): boolean {
     if (!family || !family.editToken) return false;
     return (
@@ -227,13 +241,24 @@ export class ComunioneStore {
 
   canEditFamily(family: Family | undefined): boolean {
     if (!family) return false;
-    return this.isAdmin() || this.hasValidFamilyLink(family);
+    return (
+      this.isAdmin() ||
+      this.hasValidSharedLink() ||
+      this.hasValidFamilyLink(family)
+    );
   }
 
   getFamilyShareUrl(family: Family): string {
     if (!family.editToken) return '';
     const origin = this.isBrowser ? window.location.origin : '';
     return `${origin}/?key=${encodeURIComponent(family.editToken)}`;
+  }
+
+  getSharedEditUrl(): string {
+    const token = this.sharedEditToken();
+    if (!token) return '';
+    const origin = this.isBrowser ? window.location.origin : '';
+    return `${origin}/?key=${encodeURIComponent(token)}`;
   }
 
   getFamilyById(familyId: string): FamilyWithStats | undefined {
@@ -363,13 +388,14 @@ export class ComunioneStore {
         this.families.set([]);
         this.participants.set([]);
         this.heroImageUrl.set('');
+        this.sharedEditToken.set('');
         this.isLoadingCloud.set(false);
         return;
       }
 
-      this.heroImageUrl.set(
-        String(eventSnap.data()?.['heroImageUrl'] ?? ''),
-      );
+      const eventData = eventSnap.data();
+      this.heroImageUrl.set(String(eventData?.['heroImageUrl'] ?? ''));
+      this.sharedEditToken.set(String(eventData?.['sharedEditToken'] ?? ''));
       this.eventExists.set(true);
       this.attachLiveListeners();
       void this.refreshPhotoCount();
@@ -401,9 +427,9 @@ export class ComunioneStore {
       doc(db, 'events', SHARED_EVENT_ID),
       (snapshot) => {
         if (!snapshot.exists()) return;
-        this.heroImageUrl.set(
-          String(snapshot.data()?.['heroImageUrl'] ?? ''),
-        );
+        const data = snapshot.data();
+        this.heroImageUrl.set(String(data?.['heroImageUrl'] ?? ''));
+        this.sharedEditToken.set(String(data?.['sharedEditToken'] ?? ''));
       },
       (error) => {
         this.logHandledError(error, OperationType.GET, eventPath);
@@ -825,6 +851,42 @@ export class ComunioneStore {
     }
   }
 
+  async ensureSharedEditToken(regenerate = false): Promise<string | null> {
+    if (!this.isAdmin() || !this.eventExists()) return null;
+
+    const current = this.sharedEditToken();
+    if (!regenerate && current) {
+      return current;
+    }
+
+    const token = generateUuid();
+    const path = `events/${SHARED_EVENT_ID}`;
+    try {
+      await updateDoc(doc(db, 'events', SHARED_EVENT_ID), {
+        sharedEditToken: token,
+        updatedAt: serverTimestamp(),
+      });
+      this.sharedEditToken.set(token);
+      this.showToast(
+        regenerate
+          ? 'Nuovo link condiviso generato (il precedente non è più valido)'
+          : 'Link di modifica condiviso generato',
+        'success',
+      );
+      return token;
+    } catch (error) {
+      const code = this.extractErrorCode(error);
+      this.showToast(
+        code === 'permission-denied'
+          ? 'Permesso negato: pubblica le regole Firestore aggiornate con deploy.ps1 -WithRules'
+          : 'Errore nella generazione del link condiviso',
+        'error',
+      );
+      this.logHandledError(error, OperationType.UPDATE, path);
+      return null;
+    }
+  }
+
   async addFamily(title: string, photoUrl = ''): Promise<boolean> {
     if (!this.isAdmin() || !this.eventExists()) return false;
 
@@ -1013,7 +1075,7 @@ export class ComunioneStore {
     const fam = this.families().find((f) => f.id === familyId);
     if (!this.canEditFamily(fam)) {
       this.showToast(
-        'Sola lettura: usa il link di questa famiglia o accedi come Admin',
+        'Sola lettura: apri un link di modifica valido o accedi come Admin',
         'info',
       );
       return false;

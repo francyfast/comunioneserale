@@ -87,7 +87,7 @@ export class Home {
     if (!key || this.store.isLoadingCloud() || !this.store.eventExists()) {
       return false;
     }
-    return !this.store.linkedFamily();
+    return !this.store.linkedFamily() && !this.store.hasValidSharedLink();
   });
 
   protected readonly filteredFamilies = computed<FamilyWithStats[]>(() => {
@@ -245,6 +245,18 @@ export class Home {
 
   protected isLinkedFamily(family: FamilyWithStats): boolean {
     return this.store.hasValidFamilyLink(family);
+  }
+
+  protected familyLinkQueryParams(
+    family: FamilyWithStats,
+  ): { key: string } | null {
+    if (this.isLinkedFamily(family) && family.editToken) {
+      return { key: family.editToken };
+    }
+    if (this.store.hasValidSharedLink()) {
+      return { key: this.store.activeTokenKey() };
+    }
+    return null;
   }
 
   protected tiltClass(family: FamilyWithStats): string {

@@ -79,7 +79,7 @@
             <mat-icon class="material-symbols-outlined text-[17px]" aria-hidden="true"
               >add_a_photo</mat-icon
             >
-            <span>Lasciami i tuoi ricordi</span>
+            <span>Lascia un ricordo</span>
           </a>
 
           <a
@@ -288,6 +288,26 @@
               <span>Apri il tuo nucleo</span>
             </a>
           </div>
+        } @else if (store.hasValidSharedLink()) {
+          <div
+            class="rounded-[20px] bg-light-tertiary/10 border-2 border-light-tertiary/40 p-4 md:p-5 flex items-start gap-3 shadow-sm"
+          >
+            <div
+              class="w-10 h-10 rounded-full bg-light-tertiary text-light-on-tertiary flex items-center justify-center shrink-0"
+            >
+              <mat-icon class="material-symbols-outlined text-[20px]" aria-hidden="true"
+                >lock_open</mat-icon
+              >
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <span class="font-label text-[12px] font-bold text-light-tertiary"
+                >Link di modifica condiviso attivo</span
+              >
+              <p class="font-body text-[14px] leading-[20px] text-light-on-surface">
+                Apri il tuo nucleo familiare qui sotto per confermare presenze, caricare foto e aggiungere preferenze.
+              </p>
+            </div>
+          </div>
         } @else if (invalidTokenNotice()) {
           <div
             class="rounded-[16px] bg-light-surface-container-low border border-light-outline-variant p-3.5 flex items-center gap-2.5 text-light-on-surface-variant"
@@ -296,7 +316,7 @@
               >link_off</mat-icon
             >
             <span class="font-body text-[13px]">
-              Questo link personale non è più valido o è stato rigenerato. Puoi comunque consultare i nuclei in sola lettura.
+              Questo link di modifica non è più valido o è stato rigenerato. Puoi comunque consultare i nuclei in sola lettura.
             </span>
           </div>
         }
@@ -338,7 +358,7 @@
               >
                 <a
                   [routerLink]="['/nucleo', family.id]"
-                  [queryParams]="highlighted && family.editToken ? { key: family.editToken } : null"
+                  [queryParams]="familyLinkQueryParams(family)"
                   [class]="
                     highlighted
                       ? 'group rounded-[20px] p-2 flex flex-col gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-all duration-150 bg-light-tertiary/10 border-2 border-light-tertiary ring-4 ring-light-tertiary/20 shadow-lg'
@@ -383,17 +403,17 @@
                     <div class="flex items-center justify-between gap-1">
                       <span
                         class="font-label text-[12px] font-bold tabular-nums"
-                        [class.text-light-tertiary]="family.confirmedCount > 0 || highlighted"
+                        [class.text-light-tertiary]="family.confirmedCount > 0 || highlighted || store.hasValidSharedLink()"
                         [class.text-light-on-surface-variant]="
-                          family.confirmedCount === 0 && !highlighted
+                          family.confirmedCount === 0 && !highlighted && !store.hasValidSharedLink()
                         "
                       >
-                        {{ highlighted ? 'Modifica · ' + statusLabel(family) : statusLabel(family) }}
+                        {{ highlighted || store.hasValidSharedLink() ? 'Modifica · ' + statusLabel(family) : statusLabel(family) }}
                       </span>
                       <mat-icon
                         class="material-symbols-outlined text-[16px] transition-transform duration-150 group-hover:translate-x-0.5"
-                        [class.text-light-tertiary]="highlighted"
-                        [class.text-light-primary]="!highlighted"
+                        [class.text-light-tertiary]="highlighted || store.hasValidSharedLink()"
+                        [class.text-light-primary]="!highlighted && !store.hasValidSharedLink()"
                         aria-hidden="true"
                         >arrow_forward</mat-icon
                       >
@@ -451,7 +471,7 @@
             Album condiviso
           </span>
           <h2 class="font-headline text-[22px] leading-[28px] font-bold text-light-on-surface">
-            Lasciami i tuoi ricordi
+            Lascia un ricordo
           </h2>
           <p class="font-body text-[14px] text-light-on-surface-variant">
             @if (store.photoCount() > 0) {

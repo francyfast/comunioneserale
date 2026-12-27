@@ -65,6 +65,13 @@ export class FamilyDetail {
       this.store.hasValidFamilyLink(this.family()),
   );
 
+  protected readonly isSharedLinkMode = computed(
+    () =>
+      !this.store.isAdmin() &&
+      !this.store.hasValidFamilyLink(this.family()) &&
+      this.store.hasValidSharedLink(),
+  );
+
   protected readonly tree = computed<ParticipantNode[]>(() => {
     const fam = this.family();
     if (!fam) return [];

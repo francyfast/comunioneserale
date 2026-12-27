@@ -160,7 +160,28 @@
               <mat-icon class="material-symbols-outlined text-[16px]" aria-hidden="true"
                 >add_a_photo</mat-icon
               >
-              <span>Lasciami i tuoi ricordi</span>
+              <span>Lascia un ricordo</span>
+            </a>
+          </div>
+        } @else if (isSharedLinkMode()) {
+          <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-[14px] bg-light-tertiary/10 border border-light-tertiary/25 text-light-tertiary">
+            <div class="flex items-center gap-2 min-w-0">
+              <mat-icon class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true"
+                >lock_open</mat-icon
+              >
+              <span class="font-body text-[13px] font-bold">
+                Link condiviso attivo: puoi modificare presenze, foto e preferenze di questo nucleo.
+              </span>
+            </div>
+            <a
+              routerLink="/ricordi"
+              [queryParams]="store.activeTokenKey() ? { key: store.activeTokenKey() } : null"
+              class="inline-flex items-center gap-1.5 px-3.5 min-h-[36px] rounded-full bg-light-tertiary text-light-on-tertiary font-label text-[12px] font-bold hover:brightness-95 whitespace-nowrap shrink-0"
+            >
+              <mat-icon class="material-symbols-outlined text-[16px]" aria-hidden="true"
+                >add_a_photo</mat-icon
+              >
+              <span>Lascia un ricordo</span>
             </a>
           </div>
         } @else {
